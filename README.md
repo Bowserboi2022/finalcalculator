@@ -89,7 +89,9 @@ python3 -m http.server 8000
 
 Then open `http://localhost:8000`.
 
-The app can also be hosted directly from any static web server or from GitHub Pages.
+The live site runs on Cloudflare Workers and redeploys on every push to `main`. The app can also be hosted from any static web server or from GitHub Pages.
+
+Python's local server doesn't use `404.html` for missing pages. To test that, run `npx wrangler dev` instead and open any made-up address.
 
 ## Project files
 
@@ -97,8 +99,11 @@ The app can also be hosted directly from any static web server or from GitHub Pa
 - `style.css` - Layout and responsive styling
 - `script.js` - Calculations, GPA logic, imports, exports, and local storage
 - `privacy.html` - Privacy policy
+- `404.html` - Page shown for missing addresses, with the address filled in as the "wanted grade"
 - `ads.txt` - AdSense authorized seller declaration
 - `favicon.png` - Site icon
+- `wrangler.jsonc` - Cloudflare Workers config, including the setting that serves `404.html`
+- `.assetsignore` - Files Cloudflare leaves out of the published site
 
 ## Credits
 
