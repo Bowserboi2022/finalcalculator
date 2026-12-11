@@ -452,6 +452,13 @@ $("toggleSettings").addEventListener("click", () => {
   $("resetSettings").hidden = !open;
 });
 
+$("toggleGpa").addEventListener("click", () => {
+  const btn = $("toggleGpa");
+  const open = btn.getAttribute("aria-expanded") !== "true";
+  btn.setAttribute("aria-expanded", String(open));
+  $("gpaBody").hidden = !open;
+});
+
 $("resetSettings").addEventListener("click", () => {
   fillInputs(defaultValues());
   save();
