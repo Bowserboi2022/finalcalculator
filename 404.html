@@ -41,7 +41,7 @@
           <tr>
             <td><span class="tag">Error</span> This page</td>
             <td class="num">0.00%</td>
-            <td class="center"><span class="grade-pill">A</span></td>
+            <td class="center"><span class="grade-pill not-found-path" id="wantedPage">A</span></td>
             <td class="num not-found-score">404.00%</td>
             <td class="center">Missing</td>
           </tr>
@@ -56,5 +56,17 @@
 
     <a class="btn btn-primary" href="/">Back to the calculator</a>
   </main>
+
+  <script>
+    // Show the address that wasn't found as the "wanted grade". Stays "A" if /404 is opened directly.
+    (() => {
+      let path = location.pathname;
+      try { path = decodeURIComponent(path); } catch { /* badly encoded address: show it as is */ }
+      if (/^\/(404(\.html)?)?\/?$/.test(path)) return;
+      const pill = document.getElementById("wantedPage");
+      pill.textContent = path; // textContent, so an address can't inject HTML
+      pill.title = path; // full address on hover if it's cut off
+    })();
+  </script>
 </body>
 </html>

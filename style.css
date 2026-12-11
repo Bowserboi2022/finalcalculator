@@ -886,6 +886,20 @@ a.btn {
   text-align: center;
 }
 
+/* Grows to fit the missing address; long ones are cut off with "..." */
+.not-found-path {
+  display: inline-block;
+  width: auto;
+  min-width: 26px;
+  max-width: 240px;
+  padding: 0 8px;
+  line-height: 26px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
 .not-found-score {
   color: #b42318;
   font-weight: 700;
