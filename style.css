@@ -442,6 +442,19 @@ td input::placeholder {
   color: inherit;
 }
 
+.credit {
+  max-width: 1200px;
+  margin: 14px auto 0;
+  font-size: 0.5rem;
+  color: var(--muted, inherit);
+  opacity: 0.75;
+  text-align: center;
+}
+
+.credit a {
+  color: inherit;
+}
+
 .repo-note {
   margin-top: 4px;
   font-size: 0.6rem;
