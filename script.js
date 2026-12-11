@@ -8,8 +8,9 @@ const DEFAULTS = {
   weights: { Honors: 1.75, AP: 2, Other: 1.5 },
 };
 
-const STORAGE_KEY = "gradeCalc.settings.v2";
+const STORAGE_KEY = "gradeCalc.settings.v3";
 const OLD_STORAGE_KEY = "gradeCalc.settings.v1"; // stored weights as bonuses (0.75 etc.)
+const PREVIOUS_STORAGE_KEY = "gradeCalc.settings.v2";
 const CLASSES_KEY = "gradeCalc.classes.v2";
 const OLD_CLASSES_KEY = "gradeCalc.classes.v1"; // always held 8 rows
 const ROW_FIELDS = ["name", "grade", "wanted", "weight", "realFinal", "type"];
@@ -20,7 +21,7 @@ const SAVED_INPUT_IDS = [
   "w-Other",
   "curUnweighted",
   "curWeighted",
-  "curCount",
+  "curSemesterCount",
 ];
 
 const $ = (id) => document.getElementById(id);
@@ -225,6 +226,16 @@ function loadSaved() {
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
     if (saved) return saved;
 
+    // Version 2 counted classes, not semesters, so migrate the GPA values
+    // without carrying that incompatible class count into the semester field.
+    const previous = JSON.parse(localStorage.getItem(PREVIOUS_STORAGE_KEY));
+    if (previous) {
+      previous.curSemesterCount = "";
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(previous));
+      localStorage.removeItem(PREVIOUS_STORAGE_KEY);
+      return previous;
+    }
+
     // Convert settings saved by the older version (bonus 0.75 -> weight 1.75)
     const old = JSON.parse(localStorage.getItem(OLD_STORAGE_KEY));
     if (!old) return {};
@@ -330,11 +341,12 @@ function getUnweightedPoints(pct, cfg) {
 
 const fmt = (n) => n.toFixed(2);
 
-function combine(priorGpa, priorCount, semTotal, semCount) {
-  const hasPrior = Number.isFinite(priorGpa) && priorCount > 0;
-  const count = (hasPrior ? priorCount : 0) + semCount;
-  if (count === 0) return "—";
-  return fmt(((hasPrior ? priorGpa * priorCount : 0) + semTotal) / count);
+function combine(priorGpa, priorSemesterCount, semesterGpa) {
+  const hasPrior = Number.isFinite(priorGpa) && priorSemesterCount > 0 && Number.isFinite(semesterGpa);
+  if (hasPrior) {
+    return fmt(((priorGpa * priorSemesterCount) + semesterGpa) / (priorSemesterCount + 1));
+  }
+  return Number.isFinite(semesterGpa) ? fmt(semesterGpa) : "—";
 }
 
 function calculate() {
@@ -386,12 +398,14 @@ function calculate() {
   $("semUnweighted").textContent = count ? fmt(totalUnweighted / count) : "—";
   $("semWeighted").textContent = count ? fmt(totalWeighted / count) : "—";
 
-  const priorCount = Math.max(0, Math.floor(num("curCount", 0)));
+  const priorSemesterCount = Math.max(0, Math.floor(num("curSemesterCount", 0)));
+  const semesterUnweighted = count ? totalUnweighted / count : NaN;
+  const semesterWeighted = count ? totalWeighted / count : NaN;
   $("newUnweighted").textContent = combine(
-    parseFloat($("curUnweighted").value), priorCount, totalUnweighted, count
+    parseFloat($("curUnweighted").value), priorSemesterCount, semesterUnweighted
   );
   $("newWeighted").textContent = combine(
-    parseFloat($("curWeighted").value), priorCount, totalWeighted, count
+    parseFloat($("curWeighted").value), priorSemesterCount, semesterWeighted
   );
 }
 
@@ -436,6 +450,7 @@ $("clearData").addEventListener("click", () => {
   try {
     localStorage.removeItem(STORAGE_KEY);
     localStorage.removeItem(OLD_STORAGE_KEY);
+    localStorage.removeItem(PREVIOUS_STORAGE_KEY);
     localStorage.removeItem(CLASSES_KEY);
     localStorage.removeItem(OLD_CLASSES_KEY);
   } catch {
@@ -471,7 +486,7 @@ calculate();
 // ---------- Export / import ----------
 
 const EXPORT_APP = "final-score-gpa-calculator";
-const EXPORT_VERSION = 1;
+const EXPORT_VERSION = 2;
 const NUMERIC_ROW_FIELDS = ["grade", "weight", "realFinal"];
 
 // "" -> null, "85" -> 85, so the file holds real numbers
@@ -518,7 +533,7 @@ function buildExport() {
     currentGpa: {
       unweighted: toNumberOrNull($("curUnweighted").value),
       weighted: toNumberOrNull($("curWeighted").value),
-      classesCounted: toNumberOrNull($("curCount").value),
+      semestersCounted: toNumberOrNull($("curSemesterCount").value),
     },
     classes,
   };
@@ -571,7 +586,7 @@ function parseImport(data) {
   const gpa = isObject(data.currentGpa) ? data.currentGpa : {};
   values.curUnweighted = toInputValue(gpa.unweighted);
   values.curWeighted = toInputValue(gpa.weighted);
-  values.curCount = toInputValue(gpa.classesCounted);
+  values.curSemesterCount = toInputValue(gpa.semestersCounted);
 
   const rows = (Array.isArray(data.classes) ? data.classes : []).filter(isObject).map((c) => ({
     name: typeof c.name === "string" ? c.name.slice(0, 200) : "",
