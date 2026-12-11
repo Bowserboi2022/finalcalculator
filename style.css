@@ -442,6 +442,11 @@ td input::placeholder {
   color: inherit;
 }
 
+.repo-note {
+  margin-top: 4px;
+  font-size: 0.6rem;
+}
+
 /* ---------- Add / remove classes ---------- */
 
 .btn-add {
