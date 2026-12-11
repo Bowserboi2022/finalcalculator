@@ -422,6 +422,19 @@ td input::placeholder {
   font-weight: 600;
 }
 
+.contact-note {
+  max-width: 1200px;
+  margin: 14px auto 0;
+  font-size: 0.7rem;
+  color: var(--muted, inherit);
+  opacity: 0.75;
+  text-align: center;
+}
+
+.contact-note a {
+  color: inherit;
+}
+
 /* ---------- Add / remove classes ---------- */
 
 .btn-add {
