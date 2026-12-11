@@ -14,7 +14,7 @@
       <p>See what you need on your final, and what your GPA will be.</p>
     </div>
     <div class="file-actions">
-      <a class="btn" href="https://github.com/Bowserboi2022/finalcalculator#readme" title="View the README">Help</a>
+      <button type="button" class="btn" id="helpBtn" aria-haspopup="dialog" aria-controls="helpDialog">Help</button>
       <span class="status" id="fileStatus" role="status" aria-live="polite"></span>
       <button type="button" class="btn" id="importBtn" title="Load classes and settings from a file">
         <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 10V2M4.5 5.5L8 2l3.5 3.5M2.5 10.5v2a1 1 0 001 1h9a1 1 0 001-1v-2" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -181,6 +181,97 @@
   <p class="contact-note">For any suggestions, email <a href="mailto:support@my-grades.net">support@my-grades.net</a></p>
   <p class="contact-note repo-note"><a href="https://github.com/Bowserboi2022/finalcalculator" target="_blank" rel="noopener">Project Repository</a></p>
   <p class="credit">Original Site By Noah Bandstra</p>
+
+  <dialog class="help-dialog" id="helpDialog" aria-labelledby="helpTitle">
+    <div class="help-dialog-header">
+      <h2 id="helpTitle">Help</h2>
+      <button type="button" class="help-close" id="closeHelp" aria-label="Close help" autofocus>
+        <span aria-hidden="true">&times;</span>
+      </button>
+    </div>
+    <div class="help-dialog-content">
+      <details>
+        <summary>Features</summary>
+        <ul>
+          <li>Calculate the required final exam score for a target letter grade</li>
+          <li>Estimate a real final semester grade</li>
+          <li>Calculate unweighted and weighted semester GPA</li>
+          <li>Combine the current semester with prior semesters to estimate a new GPA</li>
+          <li>Support Normal, Honors, AP, and custom-weighted Other classes</li>
+          <li>Customize letter-grade cutoffs and grade points</li>
+          <li>Drag classes to reorder them</li>
+          <li>Save data locally in the browser</li>
+          <li>Import and export class, GPA, and settings data as JSON</li>
+          <li>Work entirely in the browser with no account or server required</li>
+        </ul>
+      </details>
+
+      <details>
+        <summary>How To Use</summary>
+        <ol>
+          <li>Open the calculator.</li>
+          <li>
+            Add each class and enter:
+            <ul>
+              <li>The class name</li>
+              <li>The grade before the final</li>
+              <li>The wanted letter grade</li>
+              <li>The final exam weight</li>
+              <li>The real final semester grade, if it is already known</li>
+              <li>The class type</li>
+            </ul>
+          </li>
+          <li>Enter the current GPA and the number of completed semesters, if applicable.</li>
+          <li>Adjust the grading scale or class weights in Settings as needed.</li>
+        </ol>
+        <p>The <strong>Required score</strong> column shows the final percentage needed to earn the selected target grade.</p>
+      </details>
+
+      <details>
+        <summary>Calculations</summary>
+        <p>For a class with a current grade <code>G</code>, final weight <code>W</code>, and target cutoff <code>T</code>, the required final score is:</p>
+        <pre><code>Required score = (T - G x (1 - W)) / W</code></pre>
+        <p>Here, <code>W</code> is expressed as a decimal.</p>
+        <p>The semester GPA is calculated from the Real Final Semester Grade when it is provided. Otherwise, it uses the current class grade. Blank class fields are not included in GPA totals.</p>
+        <p>The new GPA uses this formula when prior GPA information is provided:</p>
+        <pre><code>New GPA = (Prior GPA x Completed semesters + This semester GPA) / (Completed semesters + 1)</code></pre>
+
+        <details class="help-subsection">
+          <summary>Weighted GPA</summary>
+          <p>Class-type weights add a bonus to a class's grade-point value:</p>
+          <ul>
+            <li>Normal: <code>1.00</code></li>
+            <li>Honors: <code>1.75</code> by default</li>
+            <li>AP: <code>2.00</code> by default</li>
+            <li>Other: <code>1.50</code> by default</li>
+          </ul>
+          <p>For example, an Honors class earning an A receives an additional <code>0.75</code> grade points under the default settings. Classes earning an F receive no class-type bonus.</p>
+        </details>
+      </details>
+
+      <details>
+        <summary>Saving and privacy</summary>
+        <p>Classes, GPA values, and settings are saved locally in the browser with <code>localStorage</code>. They are not collected or sent to a server.</p>
+        <p>Use <strong>Export</strong> to download a JSON backup and <strong>Import</strong> to restore a backup. Use <strong>Delete saved data</strong> to remove calculator data stored by this browser.</p>
+      </details>
+
+      <details>
+        <summary>Local Development</summary>
+        <p>This project is a static website and requires no build step or dependencies.</p>
+        <pre><code>git clone https://github.com/Bowserboi2022/finalcalculator.git
+cd finalcalculator
+python3 -m http.server 8000</code></pre>
+        <p>Then open <code>http://localhost:8000</code>.</p>
+        <p>The app can also be hosted directly from any static web server or from GitHub Pages.</p>
+      </details>
+
+      <details>
+        <summary>Credits</summary>
+        <p>Original site by Noah Bandstra.</p>
+        <p>For suggestions or feedback, contact <a href="mailto:support@my-grades.net">support@my-grades.net</a>.</p>
+      </details>
+    </div>
+  </dialog>
 
   <script src="script.js"></script>
 </body>

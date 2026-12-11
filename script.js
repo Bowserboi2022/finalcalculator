@@ -647,6 +647,14 @@ function showStatus(msg) {
 }
 
 $("exportBtn").addEventListener("click", exportData);
+$("helpBtn").addEventListener("click", () => {
+  const dialog = $("helpDialog");
+  dialog.querySelectorAll("details").forEach((section) => {
+    section.open = false;
+  });
+  dialog.showModal();
+});
+$("closeHelp").addEventListener("click", () => $("helpDialog").close());
 $("importBtn").addEventListener("click", () => $("importFile").click());
 $("importFile").addEventListener("change", (e) => {
   const file = e.target.files[0];

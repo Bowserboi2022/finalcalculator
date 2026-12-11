@@ -584,6 +584,125 @@ td input::placeholder {
   color: var(--muted);
 }
 
+/* ---------- Help dialog ---------- */
+
+.help-dialog {
+  width: min(900px, calc(100vw - 32px));
+  max-width: none;
+  max-height: calc(100vh - 32px);
+  margin: auto;
+  padding: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--card);
+  color: var(--text);
+  box-shadow: 0 20px 60px rgba(15, 23, 42, 0.3);
+}
+
+.help-dialog::backdrop {
+  background: rgba(15, 23, 42, 0.6);
+}
+
+.help-dialog-header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 22px;
+  border-bottom: 1px solid var(--border);
+  background: var(--card);
+}
+
+.help-dialog-header h2 {
+  margin: 0;
+  color: var(--accent);
+  font-size: 20px;
+}
+
+.help-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--card);
+  color: var(--text);
+  font: inherit;
+  font-size: 24px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.help-close:hover {
+  background: var(--head-bg);
+}
+
+.help-close:focus-visible,
+.help-dialog summary:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(0, 51, 160, 0.2);
+}
+
+.help-dialog-content {
+  padding: 8px 22px 24px;
+}
+
+.help-dialog-content > details {
+  border-bottom: 1px solid var(--border);
+}
+
+.help-dialog-content summary {
+  padding: 15px 4px;
+  color: var(--accent);
+  font-size: 15px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.help-dialog-content details > :not(summary) {
+  margin-top: 0;
+  margin-bottom: 14px;
+}
+
+.help-dialog-content ul,
+.help-dialog-content ol {
+  padding-left: 24px;
+}
+
+.help-dialog-content li + li {
+  margin-top: 5px;
+}
+
+.help-dialog-content pre {
+  overflow-x: auto;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--head-bg);
+  line-height: 1.5;
+}
+
+.help-dialog-content a {
+  color: var(--accent);
+}
+
+.help-subsection {
+  margin: 8px 0 18px;
+  padding: 0 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.help-dialog-content .help-subsection summary {
+  padding: 12px 0;
+}
+
 .status {
   margin-right: 4px;
   color: #15803d;
