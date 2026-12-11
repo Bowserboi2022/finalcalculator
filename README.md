@@ -2,7 +2,7 @@
 
 A browser-based calculator for estimating the score needed on a final exam and calculating unweighted and weighted GPA totals.
 
-**[Open the calculator](https://bowserboi2022.github.io/finalcalculator/)**
+**[Open the calculator](https://my-grades.net/)**
 
 ## Features
 
@@ -75,7 +75,7 @@ Classes, GPA values, and settings are saved in the browser with `localStorage`. 
 
 Use **Export** to download a JSON backup and **Import** to restore it, on the same device or another one. Use **Delete saved data** to remove everything the calculator stored in this browser.
 
-The site shows ads from Google AdSense, which may use cookies. See the [privacy policy](https://bowserboi2022.github.io/finalcalculator/privacy.html) for details.
+The site shows ads from Google AdSense, which may use cookies. See the [privacy policy](https://my-grades.net/privacy.html) for details.
 
 ## Local development
 
