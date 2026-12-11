@@ -852,3 +852,10 @@ a.btn {
 .policy a {
   color: var(--accent);
 }
+
+.help-example {
+  padding: 12px 14px;
+  border-left: 3px solid var(--gold);
+  border-radius: 0 8px 8px 0;
+  background: var(--accent-soft);
+}

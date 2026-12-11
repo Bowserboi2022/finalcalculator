@@ -649,12 +649,22 @@ function showStatus(msg) {
 $("exportBtn").addEventListener("click", exportData);
 $("helpBtn").addEventListener("click", () => {
   const dialog = $("helpDialog");
-  dialog.querySelectorAll("details").forEach((section) => {
-    section.open = false;
+  // Start fresh each time: only "How to use" (the first section) open
+  dialog.querySelectorAll("details").forEach((section, i) => {
+    section.open = i === 0;
   });
   dialog.showModal();
+  dialog.scrollTop = 0;
 });
 $("closeHelp").addEventListener("click", () => $("helpDialog").close());
+// Clicking the dimmed backdrop (the dialog element itself, outside its content) closes help
+$("helpDialog").addEventListener("click", (e) => {
+  if (e.target === e.currentTarget) e.currentTarget.close();
+});
+// Keep the default weights listed in help in step with DEFAULTS
+document.querySelectorAll("[data-default-weight]").forEach((el) => {
+  el.textContent = DEFAULTS.weights[el.dataset.defaultWeight];
+});
 $("importBtn").addEventListener("click", () => $("importFile").click());
 $("importFile").addEventListener("change", (e) => {
   const file = e.target.files[0];

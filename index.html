@@ -193,85 +193,73 @@
       </button>
     </div>
     <div class="help-dialog-content">
-      <details>
-        <summary>Features</summary>
-        <ul>
-          <li>Calculate the required final exam score for a target letter grade</li>
-          <li>Estimate a real final semester grade</li>
-          <li>Calculate unweighted and weighted semester GPA</li>
-          <li>Combine the current semester with prior semesters to estimate a new GPA</li>
-          <li>Support Normal, Honors, AP, and custom-weighted Other classes</li>
-          <li>Customize letter-grade cutoffs and grade points</li>
-          <li>Drag classes to reorder them</li>
-          <li>Save data locally in the browser</li>
-          <li>Import and export class, GPA, and settings data as JSON</li>
-          <li>Work entirely in the browser with no account or server required</li>
-        </ul>
-      </details>
-
-      <details>
-        <summary>How To Use</summary>
+      <details open>
+        <summary>How to use</summary>
         <ol>
-          <li>Open the calculator.</li>
           <li>
-            Add each class and enter:
+            Add a row for each class and fill in:
             <ul>
-              <li>The class name</li>
-              <li>The grade before the final</li>
-              <li>The wanted letter grade</li>
-              <li>The final exam weight</li>
-              <li>The real final semester grade, if it is already known</li>
-              <li>The class type</li>
+              <li><strong>Grade (%)</strong>: your grade right now, before the final</li>
+              <li><strong>Wanted grade</strong>: the letter grade you&rsquo;re aiming for</li>
+              <li><strong>Final weight (%)</strong>: how much the final counts toward your semester grade (check your syllabus)</li>
+              <li><strong>Class type</strong>: Normal, Honors, AP or Other, for weighted GPA</li>
             </ul>
           </li>
-          <li>Enter the current GPA and the number of completed semesters, if applicable.</li>
-          <li>Adjust the grading scale or class weights in Settings as needed.</li>
+          <li>Read <strong>Required score</strong>: the score you need on the final to end up with your wanted grade.</li>
+          <li>After the final, enter your <strong>Real final semester grade</strong> so your GPA uses your actual grade.</li>
+          <li>For your overall GPA, enter your current GPA and how many semesters it covers in the GPA box.</li>
         </ol>
-        <p>The <strong>Required score</strong> column shows the final percentage needed to earn the selected target grade.</p>
+        <p>Your work saves automatically. Leave a field blank and it&rsquo;s left out of the math.</p>
       </details>
 
       <details>
-        <summary>Calculations</summary>
-        <p>For a class with a current grade <code>G</code>, final weight <code>W</code>, and target cutoff <code>T</code>, the required final score is:</p>
-        <pre><code>Required score = (T - G x (1 - W)) / W</code></pre>
-        <p>Here, <code>W</code> is expressed as a decimal.</p>
-        <p>The semester GPA is calculated from the Real Final Semester Grade when it is provided. Otherwise, it uses the current class grade. Blank class fields are not included in GPA totals.</p>
-        <p>The new GPA uses this formula when prior GPA information is provided:</p>
-        <pre><code>New GPA = (Prior GPA x Completed semesters + This semester GPA) / (Completed semesters + 1)</code></pre>
-
+        <summary>Understanding your required score</summary>
+        <ul>
+          <li><strong>Between 0% and 100%:</strong> that&rsquo;s the score you need on the final.</li>
+          <li><strong>Over 100%:</strong> that grade can&rsquo;t be reached on the final alone. Try the next letter down, or ask your teacher about extra credit.</li>
+          <li><strong>0% or below:</strong> you&rsquo;ve already locked in that grade, even with a 0 on the final.</li>
+        </ul>
+        <p class="help-example">
+          <strong>Example:</strong> You have an 85%, the final is worth 20%, and you want a B (79.5% or higher by default).
+          The 80% of your grade that&rsquo;s already done gives you 85 &times; 0.8 = 68 points.
+          You need 11.5 more points from the final, which is worth 20, so you need 11.5 &divide; 0.2 = <strong>57.5%</strong>.
+        </p>
         <details class="help-subsection">
-          <summary>Weighted GPA</summary>
-          <p>Class-type weights add a bonus to a class's grade-point value:</p>
-          <ul>
-            <li>Normal: <code>1.00</code></li>
-            <li>Honors: <code>1.75</code> by default</li>
-            <li>AP: <code>2.00</code> by default</li>
-            <li>Other: <code>1.50</code> by default</li>
-          </ul>
-          <p>For example, an Honors class earning an A receives an additional <code>0.75</code> grade points under the default settings. Classes earning an F receive no class-type bonus.</p>
+          <summary>The formula</summary>
+          <pre><code>Required score = (Wanted cutoff &minus; Grade &times; (1 &minus; Final weight)) &divide; Final weight</code></pre>
+          <p>The final weight is written as a decimal here (20% = 0.2).</p>
         </details>
       </details>
 
       <details>
-        <summary>Saving and privacy</summary>
-        <p>Classes, GPA values, and settings are saved locally in the browser with <code>localStorage</code>. They are not collected or sent to a server.</p>
-        <p>Use <strong>Export</strong> to download a JSON backup and <strong>Import</strong> to restore a backup. Use <strong>Delete saved data</strong> to remove calculator data stored by this browser.</p>
+        <summary>How GPA is calculated</summary>
+        <p>Each class turns into grade points using the grading scale in Settings (A = 4, B = 3, and so on by default). It uses your real final semester grade if you entered one, and your current grade if not. Semester GPA is the average across your classes.</p>
+        <p><strong>Weighted GPA</strong> gives a bonus for harder classes. Each class type has a weight, and the bonus is the weight minus 1. By default:</p>
+        <ul>
+          <li>Normal: <code>1</code> (no bonus)</li>
+          <li>Honors: <code data-default-weight="Honors">1.75</code></li>
+          <li>AP: <code data-default-weight="AP">2</code></li>
+          <li>Other: <code data-default-weight="Other">1.5</code></li>
+        </ul>
+        <p>So with the defaults an A in an Honors class counts as 4.75. An F gets no bonus. You can change the weights in Settings.</p>
+        <p><strong>New GPA</strong> averages your past semesters with this one:</p>
+        <pre><code>New GPA = (Current GPA &times; Completed semesters + This semester&rsquo;s GPA) &divide; (Completed semesters + 1)</code></pre>
       </details>
 
       <details>
-        <summary>Local Development</summary>
-        <p>This project is a static website and requires no build step or dependencies.</p>
-        <pre><code>git clone https://github.com/Bowserboi2022/finalcalculator.git
-cd finalcalculator
-python3 -m http.server 8000</code></pre>
-        <p>Then open <code>http://localhost:8000</code>.</p>
-        <p>The app can also be hosted directly from any static web server or from GitHub Pages.</p>
+        <summary>Saving, backups and privacy</summary>
+        <p>Your classes, GPA and settings are saved in this browser on this device. They&rsquo;re never sent to us or anyone else, so they won&rsquo;t follow you to another browser or device.</p>
+        <ul>
+          <li><strong>Export</strong> downloads a backup file. <strong>Import</strong> loads it back, on this device or another one.</li>
+          <li><strong>Delete saved data</strong>, at the bottom of the page, erases everything stored here.</li>
+        </ul>
+        <p>This site shows ads from Google, which may use cookies. See the <a href="privacy.html">privacy policy</a> for details.</p>
       </details>
 
       <details>
-        <summary>Credits</summary>
-        <p>Original site by Noah Bandstra.</p>
-        <p>For suggestions or feedback, contact <a href="mailto:support@my-grades.net">support@my-grades.net</a>.</p>
+        <summary>Feedback and source code</summary>
+        <p>Found a bug or have an idea? Email <a href="mailto:support@my-grades.net">support@my-grades.net</a>.</p>
+        <p>This calculator is open source: <a href="https://github.com/Bowserboi2022/finalcalculator" target="_blank" rel="noopener">view it on GitHub</a>. Original site by Noah Bandstra.</p>
       </details>
     </div>
   </dialog>
