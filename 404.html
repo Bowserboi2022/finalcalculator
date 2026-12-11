@@ -62,7 +62,8 @@
     (() => {
       let path = location.pathname;
       try { path = decodeURIComponent(path); } catch { /* badly encoded address: show it as is */ }
-      if (/^\/(404(\.html)?)?\/?$/.test(path)) return;
+      path = path.replace(/^\/+|\/+$/g, ""); // drop the slashes at the start and end
+      if (/^(404(\.html)?)?$/.test(path)) return;
       const pill = document.getElementById("wantedPage");
       pill.textContent = path; // textContent, so an address can't inject HTML
       pill.title = path; // full address on hover if it's cut off
