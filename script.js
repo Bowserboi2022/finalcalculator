@@ -653,3 +653,10 @@ $("importFile").addEventListener("change", (e) => {
   e.target.value = ""; // let the same file be picked again later
   if (file) importFile(file);
 });
+
+const helpDialog = $("helpDialog");
+$("helpBtn").addEventListener("click", () => helpDialog.showModal());
+$("closeHelp").addEventListener("click", () => helpDialog.close());
+helpDialog.addEventListener("click", (e) => {
+  if (e.target === helpDialog) helpDialog.close();
+});
