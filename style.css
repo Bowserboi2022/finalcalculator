@@ -412,9 +412,10 @@ td input::placeholder {
   border-top: 1px solid var(--border);
   display: flex;
   flex-wrap: wrap;
+  flex-direction: column;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px 24px;
+  gap: 12px;
+  text-align: center;
   color: var(--muted);
   font-size: 13px;
 }

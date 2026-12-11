@@ -7,7 +7,7 @@ A browser-based calculator for estimating the score needed on a final exam and c
 ## Features
 
 - Calculate the required final exam score for a target letter grade
-- Estimate a real final semester grade
+- Use a real final semester grade, once known, in GPA totals
 - Calculate unweighted and weighted semester GPA
 - Combine the current semester with prior semesters to estimate a new GPA
 - Support Normal, Honors, AP, and custom-weighted Other classes
@@ -15,57 +15,67 @@ A browser-based calculator for estimating the score needed on a final exam and c
 - Drag classes to reorder them
 - Save data locally in the browser
 - Import and export class, GPA, and settings data as JSON
+- Built-in Help with a worked example
 - Work entirely in the browser with no account or server required
 
 ## How to use
 
-1. Open the calculator.
-2. Add each class and enter:
-   - The class name
-   - The grade before the final
-   - The wanted letter grade
-   - The final exam weight
-   - The real final semester grade, if it is already known
-   - The class type
-3. Enter the current GPA and the number of completed semesters, if applicable.
-4. Adjust the grading scale or class weights in Settings as needed.
+1. Add a row for each class and fill in:
+   - **Grade (%)**: your grade right now, before the final
+   - **Wanted grade**: the letter grade you're aiming for
+   - **Final weight (%)**: how much the final counts toward your semester grade (check your syllabus)
+   - **Class type**: Normal, Honors, AP, or Other, for weighted GPA
+2. Read **Required score**: the score you need on the final to end up with your wanted grade.
+3. After the final, enter your **Real final semester grade** so your GPA uses your actual grade.
+4. For your overall GPA, enter your current GPA and how many semesters it covers in the GPA box.
+5. Adjust the grading scale or class weights in Settings if your school uses different ones.
 
-The **Required score** column shows the final percentage needed to earn the selected target grade.
+Your work saves automatically. Blank fields are left out of the math.
+
+### Understanding your required score
+
+- **Between 0% and 100%:** that's the score you need on the final.
+- **Over 100%:** that grade can't be reached on the final alone.
+- **0% or below:** you've already locked in that grade, even with a 0 on the final.
+
+**Example:** You have an 85%, the final is worth 20%, and you want a B (79.5% or higher by default). The 80% of your grade that's already done gives you 85 × 0.8 = 68 points. You need 11.5 more points from the final, which is worth 20, so you need 11.5 ÷ 0.2 = **57.5%**.
 
 ## Calculations
 
-For a class with a current grade `G`, final weight `W`, and target cutoff `T`, the required final score is:
+The required final score is:
 
 ```text
-Required score = (T - G x (1 - W)) / W
+Required score = (Wanted cutoff - Grade x (1 - Final weight)) / Final weight
 ```
 
-Here, `W` is expressed as a decimal.
+The final weight is written as a decimal (20% = 0.2).
 
-The semester GPA is calculated from the Real Final Semester Grade when it is provided. Otherwise, it uses the current class grade. Blank class fields are not included in GPA totals.
+Each class turns into grade points using the grading scale in Settings (A = 4, B = 3, and so on by default). It uses the real final semester grade when one is entered, and the current grade otherwise. Semester GPA is the average across classes.
 
-The new GPA uses this formula when prior GPA information is provided:
+When a current GPA and completed semester count are entered, the new GPA is:
 
 ```text
-New GPA = (Prior GPA x Completed semesters + This semester GPA) / (Completed semesters + 1)
+New GPA = (Current GPA x Completed semesters + This semester's GPA) / (Completed semesters + 1)
 ```
 
 ### Weighted GPA
 
-Class-type weights add a bonus to a class's grade-point value:
+Each class type has a weight, and the bonus added to a class's grade points is the weight minus 1. By default:
 
-- Normal: `1.00`
-- Honors: `1.75` by default
-- AP: `2.00` by default
-- Other: `1.50` by default
+- Normal: `1` (no bonus)
+- Honors: `1.75`
+- AP: `2`
+- Other: `1.5`
 
-For example, an Honors class earning an A receives an additional `0.75` grade points under the default settings. Classes earning an F receive no class-type bonus.
+So with the defaults an A in an Honors class counts as 4.75. A class earning an F gets no bonus. Weights can be changed in Settings.
 
 ## Saving and privacy
 
-Classes, GPA values, and settings are saved locally in the browser with `localStorage`. They are not collected or sent to a server.
+Classes, GPA values, and settings are saved in the browser with `localStorage`. They are never sent to a server, so they don't follow you to another browser or device.
 
-Use **Export** to download a JSON backup and **Import** to restore a backup. Use **Delete saved data** to remove calculator data stored by this browser.
+Use **Export** to download a JSON backup and **Import** to restore it, on the same device or another one. Use **Delete saved data** to remove everything the calculator stored in this browser.
+
+The site shows ads from Google AdSense, which may use cookies. See the [privacy policy](https://bowserboi2022.github.io/finalcalculator/privacy.html) for details.
 
 ## Local development
 
@@ -83,9 +93,11 @@ The app can also be hosted directly from any static web server or from GitHub Pa
 
 ## Project files
 
-- `index.html` - Page structure and controls
+- `index.html` - Page structure, controls, and the Help dialog
 - `style.css` - Layout and responsive styling
 - `script.js` - Calculations, GPA logic, imports, exports, and local storage
+- `privacy.html` - Privacy policy
+- `ads.txt` - AdSense authorized seller declaration
 - `favicon.svg` - Site icon
 
 ## Credits
