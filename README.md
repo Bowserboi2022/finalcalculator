@@ -98,7 +98,7 @@ The app can also be hosted directly from any static web server or from GitHub Pa
 - `script.js` - Calculations, GPA logic, imports, exports, and local storage
 - `privacy.html` - Privacy policy
 - `ads.txt` - AdSense authorized seller declaration
-- `favicon.svg` - Site icon
+- `favicon.png` - Site icon
 
 ## Credits
 
