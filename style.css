@@ -1,0 +1,639 @@
+:root {
+  --bg: #f4f6fb;
+  --card: #ffffff;
+  --text: #1f2937;
+  --muted: #6b7280;
+  --border: #e5e7eb;
+  --head-bg: #f9fafb;
+  --accent: #4f46e5;
+  --accent-soft: #eef2ff;
+  --radius: 14px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  padding: 32px 24px 48px;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--text);
+  background: var(--bg);
+}
+
+/* ---------- Header ---------- */
+
+.page-header {
+  max-width: 1200px;
+  margin: 0 auto 24px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px 24px;
+}
+
+.page-header h1 {
+  margin: 0 0 4px;
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.page-header p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 15px;
+}
+
+/* ---------- Layout ---------- */
+
+.layout {
+  max-width: 1200px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+  align-items: start;
+}
+
+.calc-card {
+  grid-column: 1 / -1;
+}
+
+@media (max-width: 760px) {
+  body {
+    padding: 20px 12px 32px;
+  }
+  .layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ---------- Cards ---------- */
+
+.card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 20px;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04), 0 4px 12px rgba(16, 24, 40, 0.04);
+  min-width: 0;
+}
+
+.card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 16px;
+  margin-bottom: 14px;
+}
+
+.card h2 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 650;
+}
+
+.card h3 {
+  margin: 20px 0 10px;
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.hint {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.table-scroll {
+  position: relative; /* keeps hidden labels inside the scroll area */
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+/* ---------- Tables ---------- */
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+th,
+td {
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--border);
+  vertical-align: middle;
+}
+
+thead th {
+  background: var(--head-bg);
+  color: var(--muted);
+  font-size: 11.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  text-align: center;
+  line-height: 1.3;
+  padding: 10px;
+}
+
+#calcTable {
+  min-width: 820px;
+}
+
+#calcTable thead th {
+  border-bottom: 1px solid var(--border);
+}
+
+#calcTable th.col-class {
+  text-align: left;
+  min-width: 170px;
+}
+
+#calcTable .col-drag {
+  width: 32px;
+  padding-right: 0;
+  padding-left: 6px;
+  text-align: center;
+}
+
+#calcTable tbody tr:hover td {
+  background: #fafbff;
+}
+
+.num,
+.required {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.center {
+  text-align: center;
+}
+
+/* Computed columns */
+#calcTable td.required {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+
+/* ---------- Inputs ---------- */
+
+td input,
+td select {
+  width: 100%;
+  min-width: 70px;
+  height: 34px;
+  padding: 0 10px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: #f3f4f6;
+  color: var(--text);
+  font: inherit;
+  outline: none;
+  transition: border-color 0.15s, background-color 0.15s, box-shadow 0.15s;
+}
+
+td input[type="number"] {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+
+td input[type="number"]::-webkit-outer-spin-button,
+td input[type="number"]::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+td select {
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  appearance: none;
+  padding-right: 28px;
+  cursor: pointer;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%236b7280' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+}
+
+td input:hover,
+td select:hover {
+  border-color: #d1d5db;
+}
+
+td input:focus,
+td select:focus {
+  background-color: #fff;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.15);
+}
+
+td input::placeholder {
+  color: #9ca3af;
+}
+
+/* ---------- Example row ---------- */
+
+.example-row td {
+  background: var(--head-bg);
+  color: var(--muted);
+  font-style: italic;
+  border-bottom: none;
+  padding-top: 10px;
+  padding-bottom: 10px;
+}
+
+.tag {
+  display: inline-block;
+  margin-right: 6px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+/* ---------- GPA card ---------- */
+
+.gpa-block th[scope="row"] {
+  text-align: left;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.gpa-block td {
+  width: 38%;
+}
+
+.gpa-block tbody tr:last-child th,
+.gpa-block tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.gpa-block .result-row th,
+.gpa-block .result-row td {
+  padding-top: 14px;
+}
+
+.gpa-block .result-row td {
+  font-size: 26px;
+  font-weight: 700;
+  color: var(--accent);
+  padding-right: 10px;
+}
+
+/* ---------- Config tables ---------- */
+
+.config-table {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  border-collapse: separate;
+  border-spacing: 0;
+  overflow: hidden;
+}
+
+.config-table td {
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.config-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.grade-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 700;
+}
+
+/* ---------- GPA extras ---------- */
+
+.gpa-hint {
+  margin-top: 14px;
+}
+
+.gpa-block td[colspan] input {
+  max-width: none;
+}
+
+/* ---------- Settings ---------- */
+
+.settings-hint {
+  margin: -6px 0 4px;
+}
+
+.config-card h3:first-of-type {
+  margin-top: 14px;
+}
+
+.config-card .hint:last-child {
+  margin-top: 10px;
+}
+
+.config-table td input {
+  min-width: 0;
+  height: 30px;
+  text-align: center;
+}
+
+.config-table td.fixed {
+  color: var(--muted);
+}
+
+.btn {
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.15s, border-color 0.15s;
+}
+
+.btn:hover {
+  background: var(--head-bg);
+  border-color: #d1d5db;
+}
+
+.btn:focus-visible {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.15);
+}
+
+#calcTable td.required.empty {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+#calcTable select.type {
+  min-width: 120px;
+}
+
+/* ---------- Footer ---------- */
+
+.page-footer {
+  max-width: 1200px;
+  margin: 28px auto 0;
+  padding-top: 18px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.page-footer p {
+  margin: 0;
+  max-width: 720px;
+}
+
+.page-footer strong {
+  color: var(--text);
+  font-weight: 600;
+}
+
+/* ---------- Add / remove classes ---------- */
+
+.btn-add {
+  margin-top: 12px;
+  color: var(--accent);
+  border-color: #c7d2fe;
+  background: var(--accent-soft);
+}
+
+.btn-add:hover {
+  background: #e0e7ff;
+  border-color: #a5b4fc;
+}
+
+#calcTable .col-remove {
+  width: 44px;
+  padding-left: 0;
+  text-align: center;
+}
+
+.remove-btn {
+  width: 30px;
+  height: 30px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color 0.15s, color 0.15s;
+}
+
+.remove-btn:hover:not(:disabled) {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+
+.remove-btn:focus-visible {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.15);
+}
+
+.remove-btn:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ---------- Collapsible settings ---------- */
+
+.collapse-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: -4px -8px;
+  padding: 4px 8px;
+  border: none;
+  border-radius: 8px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.collapse-toggle:hover {
+  background: var(--head-bg);
+}
+
+.collapse-toggle:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.25);
+}
+
+.collapse-toggle .chevron {
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+  color: var(--muted);
+  transition: transform 0.15s;
+}
+
+.collapse-toggle[aria-expanded="false"] .chevron {
+  transform: rotate(-90deg);
+}
+
+.config-card .card-head:has(+ [hidden]) {
+  margin-bottom: 0;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+/* ---------- Import / export ---------- */
+
+.file-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.file-actions .btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.file-actions .btn svg {
+  color: var(--muted);
+}
+
+.status {
+  margin-right: 4px;
+  color: #15803d;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.status:empty {
+  display: none;
+}
+
+/* ---------- Reordering rows ---------- */
+
+.drag-handle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: #9ca3af;
+  cursor: grab;
+  touch-action: none; /* let touch drag the row instead of scrolling */
+  transition: background-color 0.15s, color 0.15s;
+}
+
+.drag-handle:hover {
+  background: var(--head-bg);
+  color: var(--text);
+}
+
+.drag-handle:focus-visible {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.15);
+}
+
+body.is-dragging,
+body.is-dragging * {
+  cursor: grabbing !important;
+  user-select: none;
+}
+
+#calcTable tbody tr.dragging td {
+  background: var(--accent-soft);
+}
+
+#calcTable tbody tr.dragging .drag-handle {
+  color: var(--accent);
+}
+
+/* ---------- Phones / touch screens ---------- */
+
+@media (pointer: coarse) {
+  /* 16px stops iPhone Safari from zooming in when a field is tapped */
+  td input,
+  td select {
+    font-size: 16px;
+  }
+  .drag-handle {
+    width: 32px;
+    height: 40px;
+  }
+  .remove-btn {
+    width: 36px;
+    height: 36px;
+  }
+}
+
+@media (max-width: 560px) {
+  .card {
+    padding: 16px;
+  }
+  .gpa-block th[scope="row"] {
+    white-space: normal;
+  }
+  .gpa-block th,
+  .gpa-block td {
+    padding-left: 6px;
+    padding-right: 6px;
+  }
+  .gpa-block td input {
+    min-width: 0;
+  }
+  .gpa-block .result-row td {
+    font-size: 22px;
+  }
+}

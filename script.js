@@ -1,0 +1,633 @@
+const LETTERS = ["A", "B", "C", "D", "F"];
+const CLASS_TYPES = ["Normal", "Honors", "AP", "Other"];
+
+const DEFAULTS = {
+  min: { A: 89.5, B: 79.5, C: 69.5, D: 59.5, F: 0 },
+  points: { A: 4, B: 3, C: 2, D: 1, F: 0 },
+  // Shown as multipliers: Normal = 1. A class gets (weight - 1) added to its grade point.
+  weights: { Honors: 1.75, AP: 2, Other: 1.5 },
+};
+
+const STORAGE_KEY = "gradeCalc.settings.v2";
+const OLD_STORAGE_KEY = "gradeCalc.settings.v1"; // stored weights as bonuses (0.75 etc.)
+const CLASSES_KEY = "gradeCalc.classes.v2";
+const OLD_CLASSES_KEY = "gradeCalc.classes.v1"; // always held 8 rows
+const ROW_FIELDS = ["name", "grade", "wanted", "weight", "realFinal", "type"];
+const SAVED_INPUT_IDS = [
+  ...LETTERS.flatMap((l) => [`min-${l}`, `pts-${l}`]),
+  "w-Honors",
+  "w-AP",
+  "w-Other",
+  "curUnweighted",
+  "curWeighted",
+  "curCount",
+];
+
+const $ = (id) => document.getElementById(id);
+const tbody = $("rows");
+
+// ---------- Class rows ----------
+
+const START_ROWS = 4;
+const FIELD_LABELS = {
+  name: "name",
+  grade: "grade",
+  wanted: "wanted grade",
+  weight: "final weight",
+  realFinal: "real final semester grade",
+  type: "class type",
+};
+const EMPTY_ROW = { name: "", grade: "", wanted: "A", weight: "", realFinal: "", type: "Normal" };
+
+function createRow() {
+  const tr = document.createElement("tr");
+  tr.innerHTML = `
+    <td class="col-drag">
+      <button type="button" class="drag-handle" title="Drag to reorder (or use arrow keys)">
+        <svg width="10" height="16" viewBox="0 0 10 16" aria-hidden="true"><g fill="currentColor"><circle cx="2.5" cy="3" r="1.5"/><circle cx="7.5" cy="3" r="1.5"/><circle cx="2.5" cy="8" r="1.5"/><circle cx="7.5" cy="8" r="1.5"/><circle cx="2.5" cy="13" r="1.5"/><circle cx="7.5" cy="13" r="1.5"/></g></svg>
+      </button>
+    </td>
+    <td><input type="text" class="name" /></td>
+    <td><input type="number" inputmode="decimal" step="0.01" class="grade" /></td>
+    <td>
+      <select class="wanted">
+        ${LETTERS.map((l) => `<option value="${l}">${l}</option>`).join("")}
+      </select>
+    </td>
+    <td><input type="number" inputmode="decimal" step="0.01" class="weight" /></td>
+    <td class="required empty">—</td>
+    <td><input type="number" inputmode="decimal" step="0.01" class="realFinal" /></td>
+    <td>
+      <select class="type">
+        ${CLASS_TYPES.map((t) => `<option value="${t}">${t}</option>`).join("")}
+      </select>
+    </td>
+    <td class="col-remove">
+      <button type="button" class="remove-btn" title="Remove class">&times;</button>
+    </td>
+  `;
+  return tr;
+}
+
+function readRow(tr) {
+  const row = {};
+  for (const f of ROW_FIELDS) row[f] = tr.querySelector(`.${f}`).value;
+  return row;
+}
+
+function fillRow(tr, row) {
+  for (const f of ROW_FIELDS) {
+    const el = tr.querySelector(`.${f}`);
+    const val = row[f];
+    if (typeof val !== "string") continue;
+    // Only pick dropdown values that still exist
+    if (el.tagName === "SELECT" && ![...el.options].some((o) => o.value === val)) continue;
+    el.value = val;
+  }
+}
+
+function isRowEmpty(row) {
+  return ROW_FIELDS.every((f) => (row[f] ?? EMPTY_ROW[f]) === EMPTY_ROW[f]);
+}
+
+function addRow(row) {
+  const tr = createRow();
+  tbody.appendChild(tr);
+  if (row) fillRow(tr, row);
+  return tr;
+}
+
+// Keep placeholders and screen-reader labels numbered 1..n
+function renumberRows() {
+  const rows = tbody.querySelectorAll("tr");
+  rows.forEach((tr, i) => {
+    const n = i + 1;
+    tr.querySelector(".name").placeholder = `Class ${n}`;
+    for (const f of ROW_FIELDS) {
+      tr.querySelector(`.${f}`).setAttribute("aria-label", `Class ${n} ${FIELD_LABELS[f]}`);
+    }
+    const btn = tr.querySelector(".remove-btn");
+    btn.setAttribute("aria-label", `Remove class ${n}`);
+    btn.disabled = rows.length === 1; // always keep at least one row
+    tr.querySelector(".drag-handle").setAttribute(
+      "aria-label",
+      `Move class ${n} (position ${n} of ${rows.length}). Use up and down arrow keys.`
+    );
+  });
+}
+
+// ---------- Reordering rows ----------
+
+let drag = null; // { tr, handle, pointerId, startIndex }
+
+const rowIndex = (tr) => [...tbody.children].indexOf(tr);
+
+function finishReorder(tr, startIndex) {
+  if (rowIndex(tr) === startIndex) return;
+  renumberRows();
+  saveClasses();
+  calculate();
+}
+
+const midY = (el) => {
+  const rect = el.getBoundingClientRect();
+  return rect.top + rect.height / 2;
+};
+
+// Move rows past the dragged one until it sits under the pointer.
+// The neighbours move, not the dragged row, so the browser keeps tracking the pointer.
+function moveDraggedRowTo(clientY) {
+  const tr = drag.tr;
+  let next;
+  while ((next = tr.nextElementSibling) && clientY > midY(next)) {
+    tbody.insertBefore(next, tr);
+  }
+  let prev;
+  while ((prev = tr.previousElementSibling) && clientY < midY(prev)) {
+    tbody.insertBefore(prev, tr.nextElementSibling);
+  }
+}
+
+function endDrag() {
+  if (!drag) return;
+  const { tr, startIndex } = drag;
+  tr.classList.remove("dragging");
+  document.body.classList.remove("is-dragging");
+  drag = null;
+  finishReorder(tr, startIndex);
+}
+
+tbody.addEventListener("pointerdown", (e) => {
+  const handle = e.target.closest(".drag-handle");
+  if (!handle || e.button !== 0 || drag) return;
+  e.preventDefault();
+  const tr = handle.closest("tr");
+  drag = { tr, handle, pointerId: e.pointerId, startIndex: rowIndex(tr) };
+  try {
+    handle.setPointerCapture(e.pointerId);
+  } catch {
+    // Capture is optional; moves still reach the table.
+  }
+  handle.focus();
+  tr.classList.add("dragging");
+  document.body.classList.add("is-dragging");
+});
+
+tbody.addEventListener("pointermove", (e) => {
+  if (!drag || e.pointerId !== drag.pointerId) return;
+  moveDraggedRowTo(e.clientY);
+  // Scroll the page when dragging near the top or bottom edge
+  const edge = 48;
+  if (e.clientY < edge) window.scrollBy(0, -12);
+  else if (e.clientY > window.innerHeight - edge) window.scrollBy(0, 12);
+});
+
+tbody.addEventListener("pointerup", (e) => {
+  if (drag && e.pointerId === drag.pointerId) endDrag();
+});
+tbody.addEventListener("pointercancel", (e) => {
+  if (drag && e.pointerId === drag.pointerId) endDrag();
+});
+tbody.addEventListener("lostpointercapture", (e) => {
+  if (drag && e.pointerId === drag.pointerId) endDrag();
+});
+
+// Keyboard: focus the handle, then arrow up/down
+tbody.addEventListener("keydown", (e) => {
+  const handle = e.target.closest(".drag-handle");
+  if (!handle || (e.key !== "ArrowUp" && e.key !== "ArrowDown")) return;
+  e.preventDefault();
+  const tr = handle.closest("tr");
+  const start = rowIndex(tr);
+  // Move the neighbour rather than this row, so focus stays on the handle
+  if (e.key === "ArrowUp" && tr.previousElementSibling) {
+    tbody.insertBefore(tr.previousElementSibling, tr.nextElementSibling);
+  } else if (e.key === "ArrowDown" && tr.nextElementSibling) {
+    tbody.insertBefore(tr.nextElementSibling, tr);
+  }
+  finishReorder(tr, start);
+});
+
+// ---------- Settings ----------
+
+function defaultValues() {
+  const v = {};
+  for (const l of LETTERS) {
+    v[`min-${l}`] = DEFAULTS.min[l];
+    v[`pts-${l}`] = DEFAULTS.points[l];
+  }
+  for (const t of Object.keys(DEFAULTS.weights)) v[`w-${t}`] = DEFAULTS.weights[t];
+  return v;
+}
+
+function loadSaved() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+    if (saved) return saved;
+
+    // Convert settings saved by the older version (bonus 0.75 -> weight 1.75)
+    const old = JSON.parse(localStorage.getItem(OLD_STORAGE_KEY));
+    if (!old) return {};
+    for (const t of Object.keys(DEFAULTS.weights)) {
+      const n = parseFloat(old[`w-${t}`]);
+      old[`w-${t}`] = Number.isFinite(n) ? String(+(n + 1).toFixed(4)) : "";
+    }
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(old));
+    localStorage.removeItem(OLD_STORAGE_KEY);
+    return old;
+  } catch {
+    return {};
+  }
+}
+
+function save() {
+  const data = {};
+  for (const id of SAVED_INPUT_IDS) data[id] = $(id).value;
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+  } catch {
+    // Storage unavailable (e.g. private mode): settings just won't persist.
+  }
+}
+
+// ---------- Saved classes ----------
+
+function saveClasses() {
+  const rows = [...tbody.querySelectorAll("tr")].map(readRow);
+  try {
+    localStorage.setItem(CLASSES_KEY, JSON.stringify(rows));
+  } catch {
+    // Storage unavailable: classes just won't persist.
+  }
+}
+
+function loadClasses() {
+  let rows = [];
+  let fromOldVersion = false;
+  try {
+    let saved = JSON.parse(localStorage.getItem(CLASSES_KEY));
+    if (!Array.isArray(saved)) {
+      saved = JSON.parse(localStorage.getItem(OLD_CLASSES_KEY));
+      fromOldVersion = Array.isArray(saved);
+    }
+    if (Array.isArray(saved)) rows = saved.filter((r) => r && typeof r === "object");
+  } catch {
+    // Ignore unreadable saved data.
+  }
+  if (fromOldVersion) {
+    // The old version always saved 8 rows: drop the blank ones at the end
+    while (rows.length && isRowEmpty(rows[rows.length - 1])) rows.pop();
+  }
+
+  if (rows.length) rows.forEach((row) => addRow(row));
+  else for (let i = 0; i < START_ROWS; i++) addRow();
+  renumberRows();
+
+  if (fromOldVersion) {
+    saveClasses();
+    try {
+      localStorage.removeItem(OLD_CLASSES_KEY);
+    } catch {
+      // Nothing to remove.
+    }
+  }
+}
+
+function fillInputs(values) {
+  for (const [id, val] of Object.entries(values)) {
+    if ($(id) && val !== undefined && val !== null) $(id).value = val;
+  }
+}
+
+// Read a number from an input; fall back when blank or invalid.
+function num(id, fallback) {
+  const n = parseFloat($(id).value);
+  return Number.isFinite(n) ? n : fallback;
+}
+
+function readConfig() {
+  const min = {};
+  const points = {};
+  for (const l of LETTERS) {
+    min[l] = num(`min-${l}`, DEFAULTS.min[l]);
+    points[l] = num(`pts-${l}`, DEFAULTS.points[l]);
+  }
+  const weights = { Normal: 1 };
+  for (const t of Object.keys(DEFAULTS.weights)) weights[t] = num(`w-${t}`, DEFAULTS.weights[t]);
+  return { min, points, weights };
+}
+
+// ---------- Calculation ----------
+
+function getUnweightedPoints(pct, cfg) {
+  // Highest cutoff first, so the scale works even if entered out of order.
+  const ordered = [...LETTERS].sort((a, b) => cfg.min[b] - cfg.min[a]);
+  for (const letter of ordered) {
+    if (pct >= cfg.min[letter]) return cfg.points[letter];
+  }
+  return 0;
+}
+
+const fmt = (n) => n.toFixed(2);
+
+function combine(priorGpa, priorCount, semTotal, semCount) {
+  const hasPrior = Number.isFinite(priorGpa) && priorCount > 0;
+  const count = (hasPrior ? priorCount : 0) + semCount;
+  if (count === 0) return "—";
+  return fmt(((hasPrior ? priorGpa * priorCount : 0) + semTotal) / count);
+}
+
+function calculate() {
+  const cfg = readConfig();
+  let totalUnweighted = 0;
+  let totalWeighted = 0;
+  let count = 0;
+
+  for (const tr of tbody.querySelectorAll("tr")) {
+    const gradeVal = tr.querySelector(".grade").value;
+    const wanted = tr.querySelector(".wanted").value;
+    const weightVal = tr.querySelector(".weight").value;
+    const realFinalVal = tr.querySelector(".realFinal").value;
+    const type = tr.querySelector(".type").value;
+
+    const reqCell = tr.querySelector(".required");
+
+    // Score needed on the final to finish with the wanted grade
+    const g = parseFloat(gradeVal);
+    const w = parseFloat(weightVal) / 100;
+    if (Number.isFinite(g) && Number.isFinite(w) && w > 0) {
+      const req = (cfg.min[wanted] - g * (1 - w)) / w;
+      reqCell.textContent = fmt(req) + "%";
+      reqCell.classList.remove("empty");
+    } else {
+      reqCell.textContent = "—";
+      reqCell.classList.add("empty");
+    }
+
+    // GPA uses Real Final Semester Grade if entered, otherwise Grade.
+    // Per-class scores aren't shown; they're kept on the row for reference.
+    const active = parseFloat(realFinalVal !== "" ? realFinalVal : gradeVal);
+    if (Number.isFinite(active)) {
+      const unw = getUnweightedPoints(active, cfg);
+      // No class-type bonus on a class worth 0 grade points (an F)
+      const bonus = (cfg.weights[type] ?? 1) - 1;
+      const wgt = unw > 0 ? unw + bonus : unw;
+      tr.dataset.unweighted = fmt(unw);
+      tr.dataset.weighted = fmt(wgt);
+      totalUnweighted += unw;
+      totalWeighted += wgt;
+      count++;
+    } else {
+      delete tr.dataset.unweighted;
+      delete tr.dataset.weighted;
+    }
+  }
+
+  $("semUnweighted").textContent = count ? fmt(totalUnweighted / count) : "—";
+  $("semWeighted").textContent = count ? fmt(totalWeighted / count) : "—";
+
+  const priorCount = Math.max(0, Math.floor(num("curCount", 0)));
+  $("newUnweighted").textContent = combine(
+    parseFloat($("curUnweighted").value), priorCount, totalUnweighted, count
+  );
+  $("newWeighted").textContent = combine(
+    parseFloat($("curWeighted").value), priorCount, totalWeighted, count
+  );
+}
+
+// ---------- Wire up ----------
+
+fillInputs(defaultValues());
+fillInputs(loadSaved());
+loadClasses();
+
+document.addEventListener("input", (e) => {
+  if (SAVED_INPUT_IDS.includes(e.target.id)) save();
+  if (tbody.contains(e.target)) saveClasses();
+  calculate();
+});
+
+$("addClass").addEventListener("click", () => {
+  const tr = addRow();
+  renumberRows();
+  saveClasses();
+  calculate();
+  tr.querySelector(".name").focus();
+});
+
+tbody.addEventListener("click", (e) => {
+  const btn = e.target.closest(".remove-btn");
+  if (!btn || btn.disabled) return;
+  const tr = btn.closest("tr");
+  const row = readRow(tr);
+  if (!isRowEmpty(row)) {
+    const label = row.name.trim() || tr.querySelector(".name").placeholder;
+    if (!confirm(`Remove ${label}?`)) return;
+  }
+  tr.remove();
+  renumberRows();
+  saveClasses();
+  calculate();
+  $("addClass").focus();
+});
+
+$("clearData").addEventListener("click", () => {
+  if (!confirm("Delete all saved classes, GPA info and settings from this device?")) return;
+  try {
+    localStorage.removeItem(STORAGE_KEY);
+    localStorage.removeItem(OLD_STORAGE_KEY);
+    localStorage.removeItem(CLASSES_KEY);
+    localStorage.removeItem(OLD_CLASSES_KEY);
+  } catch {
+    // Nothing stored.
+  }
+  location.reload();
+});
+
+$("toggleSettings").addEventListener("click", () => {
+  const btn = $("toggleSettings");
+  const open = btn.getAttribute("aria-expanded") !== "true";
+  btn.setAttribute("aria-expanded", String(open));
+  $("settingsBody").hidden = !open;
+  $("resetSettings").hidden = !open;
+});
+
+$("resetSettings").addEventListener("click", () => {
+  fillInputs(defaultValues());
+  save();
+  calculate();
+});
+
+calculate();
+
+
+// ---------- Export / import ----------
+
+const EXPORT_APP = "final-score-gpa-calculator";
+const EXPORT_VERSION = 1;
+const NUMERIC_ROW_FIELDS = ["grade", "weight", "realFinal"];
+
+// "" -> null, "85" -> 85, so the file holds real numbers
+function toNumberOrNull(str) {
+  const n = parseFloat(str);
+  return Number.isFinite(n) ? n : null;
+}
+
+// Accept numbers or numeric strings; anything else becomes blank
+function toInputValue(v) {
+  if (typeof v === "number" && Number.isFinite(v)) return String(v);
+  if (typeof v === "string" && v.trim() !== "" && Number.isFinite(Number(v))) return v.trim();
+  return "";
+}
+
+function buildExport() {
+  const gradingScale = {};
+  for (const l of LETTERS) {
+    gradingScale[l] = {
+      minimumPercent: toNumberOrNull($(`min-${l}`).value),
+      gradePoint: toNumberOrNull($(`pts-${l}`).value),
+    };
+  }
+  const classTypeWeights = {};
+  for (const t of Object.keys(DEFAULTS.weights)) {
+    classTypeWeights[t] = toNumberOrNull($(`w-${t}`).value);
+  }
+  const classes = [...tbody.querySelectorAll("tr")].map((tr) => {
+    const row = readRow(tr);
+    return {
+      name: row.name,
+      grade: toNumberOrNull(row.grade),
+      wantedGrade: row.wanted,
+      finalWeight: toNumberOrNull(row.weight),
+      realFinalGrade: toNumberOrNull(row.realFinal),
+      classType: row.type,
+    };
+  });
+  return {
+    app: EXPORT_APP,
+    version: EXPORT_VERSION,
+    exportedAt: new Date().toISOString(),
+    settings: { gradingScale, classTypeWeights },
+    currentGpa: {
+      unweighted: toNumberOrNull($("curUnweighted").value),
+      weighted: toNumberOrNull($("curWeighted").value),
+      classesCounted: toNumberOrNull($("curCount").value),
+    },
+    classes,
+  };
+}
+
+function exportData() {
+  const json = JSON.stringify(buildExport(), null, 2);
+  const blob = new Blob([json], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const d = new Date();
+  const pad = (n) => String(n).padStart(2, "0");
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `grades-${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}.json`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  showStatus("Exported.");
+}
+
+const isObject = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
+
+// Turn a parsed file into input values; throws if it isn't one of our exports
+function parseImport(data) {
+  if (!isObject(data) || data.app !== EXPORT_APP) {
+    throw new Error("This file isn't a Final Score & GPA Calculator export.");
+  }
+  if (typeof data.version !== "number" || data.version > EXPORT_VERSION) {
+    throw new Error("This file was made by a newer version of the calculator.");
+  }
+
+  // Settings: anything missing falls back to the default
+  const values = defaultValues();
+  const settings = isObject(data.settings) ? data.settings : {};
+  const scale = isObject(settings.gradingScale) ? settings.gradingScale : {};
+  for (const l of LETTERS) {
+    const entry = isObject(scale[l]) ? scale[l] : {};
+    const min = toInputValue(entry.minimumPercent);
+    const pts = toInputValue(entry.gradePoint);
+    if (min !== "") values[`min-${l}`] = min;
+    if (pts !== "") values[`pts-${l}`] = pts;
+  }
+  const weights = isObject(settings.classTypeWeights) ? settings.classTypeWeights : {};
+  for (const t of Object.keys(DEFAULTS.weights)) {
+    const w = toInputValue(weights[t]);
+    if (w !== "") values[`w-${t}`] = w;
+  }
+
+  const gpa = isObject(data.currentGpa) ? data.currentGpa : {};
+  values.curUnweighted = toInputValue(gpa.unweighted);
+  values.curWeighted = toInputValue(gpa.weighted);
+  values.curCount = toInputValue(gpa.classesCounted);
+
+  const rows = (Array.isArray(data.classes) ? data.classes : []).filter(isObject).map((c) => ({
+    name: typeof c.name === "string" ? c.name.slice(0, 200) : "",
+    grade: toInputValue(c.grade),
+    wanted: LETTERS.includes(c.wantedGrade) ? c.wantedGrade : "A",
+    weight: toInputValue(c.finalWeight),
+    realFinal: toInputValue(c.realFinalGrade),
+    type: CLASS_TYPES.includes(c.classType) ? c.classType : "Normal",
+  }));
+
+  return { values, rows };
+}
+
+function applyImport({ values, rows }) {
+  fillInputs(values);
+  tbody.replaceChildren();
+  if (rows.length) rows.forEach((row) => addRow(row));
+  else for (let i = 0; i < START_ROWS; i++) addRow();
+  renumberRows();
+  save();
+  saveClasses();
+  calculate();
+}
+
+async function importFile(file) {
+  let parsed;
+  try {
+    if (file.size > 1024 * 1024) throw new Error("That file is too large to be an export.");
+    let data;
+    try {
+      data = JSON.parse(await file.text());
+    } catch {
+      throw new Error("That file isn't valid JSON.");
+    }
+    parsed = parseImport(data);
+  } catch (err) {
+    alert(`Couldn't import "${file.name}".\n\n${err.message}`);
+    return;
+  }
+
+  const n = parsed.rows.length;
+  const ok = confirm(
+    `Import "${file.name}"?\n\nThis replaces your current classes, current GPA and settings ` +
+      `with the ones in the file (${n} ${n === 1 ? "class" : "classes"}).`
+  );
+  if (!ok) return;
+
+  applyImport(parsed);
+  showStatus(`Imported ${n} ${n === 1 ? "class" : "classes"}.`);
+}
+
+let statusTimer;
+function showStatus(msg) {
+  const el = $("fileStatus");
+  el.textContent = msg;
+  clearTimeout(statusTimer);
+  statusTimer = setTimeout(() => (el.textContent = ""), 4000);
+}
+
+$("exportBtn").addEventListener("click", exportData);
+$("importBtn").addEventListener("click", () => $("importFile").click());
+$("importFile").addEventListener("change", (e) => {
+  const file = e.target.files[0];
+  e.target.value = ""; // let the same file be picked again later
+  if (file) importFile(file);
+});
