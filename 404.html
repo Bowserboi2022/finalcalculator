@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex" />
+  <title>Page not found | Final Score &amp; GPA Calculator</title>
+  <!-- Absolute paths: this page is served for any missing URL, including nested ones like /a/b/c -->
+  <link rel="icon" type="image/png" href="/favicon.png">
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <header class="page-header">
+    <div>
+      <h1>Final Score &amp; GPA Calculator</h1>
+      <p>See what you need on your final, and what your GPA will be.</p>
+    </div>
+    <div class="file-actions">
+      <a class="btn" href="/">&larr; Back to calculator</a>
+    </div>
+  </header>
+
+  <main class="card not-found">
+    <div class="card-head">
+      <h2>Page not found</h2>
+      <p class="hint">We checked every class. This page isn&rsquo;t enrolled.</p>
+    </div>
+
+    <div class="table-scroll">
+      <table class="not-found-table">
+        <thead>
+          <tr>
+            <th class="col-class">Class</th>
+            <th>Grade (%)</th>
+            <th>Wanted grade</th>
+            <th>Required score</th>
+            <th>Class type</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><span class="tag">Error</span> This page</td>
+            <td class="num">0.00%</td>
+            <td class="center"><span class="grade-pill">A</span></td>
+            <td class="num not-found-score">404.00%</td>
+            <td class="center">Missing</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p class="help-example not-found-note">
+      <strong>Over 100%:</strong> this one can&rsquo;t be reached, even with extra credit.
+      The link may be old or have a typo. Your saved classes and grades are safe on the calculator.
+    </p>
+
+    <a class="btn btn-primary" href="/">Back to the calculator</a>
+  </main>
+</body>
+</html>

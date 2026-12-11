@@ -860,3 +860,52 @@ a.btn {
   border-radius: 0 8px 8px 0;
   background: var(--accent-soft);
 }
+
+/* ---------- 404 page ---------- */
+
+.not-found {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 24px 24px 28px;
+}
+
+.not-found-table {
+  min-width: 560px;
+}
+
+.not-found-table th.col-class,
+.not-found-table td:first-child {
+  text-align: left;
+}
+
+.not-found-table td {
+  padding-top: 12px;
+  padding-bottom: 12px;
+  border-bottom: none;
+  font-size: 15px;
+  text-align: center;
+}
+
+.not-found-score {
+  color: #b42318;
+  font-weight: 700;
+}
+
+.not-found-note {
+  margin: 18px 0 0;
+  font-size: 14px;
+}
+
+.not-found .btn-primary {
+  margin-top: 18px;
+  height: 40px;
+  padding: 0 20px;
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #fff;
+  font-size: 14px;
+}
+
+.not-found .btn-primary:hover {
+  background: #002680;
+}
