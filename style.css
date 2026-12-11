@@ -812,3 +812,43 @@ thead th,
   background: var(--accent-soft);
   color: var(--accent);
 }
+
+/* ---------- Privacy policy page ---------- */
+
+a.btn {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+
+.page-footer a {
+  color: var(--accent);
+}
+
+.policy {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 28px 32px;
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+.policy h2 {
+  margin: 24px 0 8px;
+  font-size: 18px;
+  color: var(--accent);
+}
+
+.policy h2:first-child {
+  margin-top: 0;
+}
+
+.policy p,
+.policy ul {
+  margin: 0 0 12px;
+  max-width: 760px;
+}
+
+.policy a {
+  color: var(--accent);
+}
