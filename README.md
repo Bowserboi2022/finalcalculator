@@ -12,6 +12,7 @@ A browser-based calculator for estimating the score needed on a final exam and c
 - Combine the current semester with prior semesters to estimate a new GPA
 - Support Normal, Honors, AP, and custom-weighted Other classes
 - Customize letter-grade cutoffs and grade points
+- Paste a copied PowerSchool page to fill in class names, current grades, and class types
 - Drag classes to reorder them
 - Save data locally in the browser
 - Import and export class, GPA, and settings data as JSON
@@ -31,6 +32,16 @@ A browser-based calculator for estimating the score needed on a final exam and c
 5. Adjust the grading scale or class weights in Settings if your school uses different ones.
 
 Your work saves automatically. Blank fields are left out of the math.
+
+### Paste from PowerSchool
+
+1. On a computer, open **Grades and Attendance** in PowerSchool, then select and copy the whole page.
+2. Click **Paste from PowerSchool** under the class table and paste into the box.
+3. Uncheck any classes you don't want, then click **Add to my classes**.
+
+Classes already in the table are matched by name and only have their grade updated. Final weights and wanted grades still need to be entered by hand. If several terms have grades, the last one listed is used.
+
+This was built around one school's PowerSchool layout, so other schools' pages may not be read correctly. This project is not affiliated with or endorsed by PowerSchool.
 
 ### Understanding your required score
 
@@ -72,6 +83,8 @@ So with the defaults an A in an Honors class counts as 4.75. A class earning an 
 ## Saving and privacy
 
 Classes, GPA values, and settings are saved in the browser with `localStorage`. They are never sent to a server, so they don't follow you to another browser or device.
+
+Text pasted from PowerSchool is read in the browser and cleared from the box right away. Only the names, grades, and types of the classes you choose to add are saved.
 
 Use **Export** to download a JSON backup and **Import** to restore it, on the same device or another one. Use **Delete saved data** to remove everything the calculator stored in this browser.
 
