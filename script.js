@@ -446,13 +446,13 @@ tbody.addEventListener("click", (e) => {
 });
 
 // Clears both grade columns but keeps names, wanted grades, weights and types
-$("resetGrades").addEventListener("click", () => {
+$("clearGrades").addEventListener("click", () => {
   const graded = [...tbody.querySelectorAll("tr")].filter((tr) => {
     const row = readRow(tr);
     return row.grade !== "" || row.realFinal !== "";
   });
   if (!graded.length) {
-    showStatus("No grades to reset.");
+    showStatus("No grades to clear.");
     return;
   }
   const n = graded.length;
@@ -460,7 +460,23 @@ $("resetGrades").addEventListener("click", () => {
   for (const tr of graded) fillRow(tr, { grade: "", realFinal: "" });
   saveClasses();
   calculate();
-  showStatus("Grades reset.");
+  showStatus("Grades cleared.");
+});
+
+// Removes every class and starts over with blank rows; GPA info and settings stay
+$("clearAll").addEventListener("click", () => {
+  const n = [...tbody.querySelectorAll("tr")].filter((tr) => !isRowEmpty(readRow(tr))).length;
+  if (!n) {
+    showStatus("No classes to clear.");
+    return;
+  }
+  if (!confirm(`Remove ${n === 1 ? "your class" : `all ${n} classes`} and everything entered for ${n === 1 ? "it" : "them"}?\n\nYour current GPA and settings will stay.`)) return;
+  tbody.replaceChildren();
+  for (let i = 0; i < START_ROWS; i++) addRow();
+  renumberRows();
+  saveClasses();
+  calculate();
+  showStatus("Classes cleared.");
 });
 
 $("clearData").addEventListener("click", () => {
