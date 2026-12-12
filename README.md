@@ -14,6 +14,7 @@ A browser-based calculator for estimating the score needed on a final exam and c
 - Customize letter-grade cutoffs and grade points
 - Paste a copied PowerSchool page to fill in class names, current grades, and class types
 - Drag classes to reorder them
+- Clear just the grades or every class at once
 - Save data locally in the browser
 - Import and export class, GPA, and settings data as JSON
 - Built-in Help with a worked example
@@ -42,6 +43,13 @@ Your work saves automatically. Blank fields are left out of the math.
 Classes already in the table are matched by name and only have their grade updated. Final weights and wanted grades still need to be entered by hand. If several terms have grades, the last one listed is used.
 
 This was built around one school's PowerSchool layout, so other schools' pages may not be read correctly. This project is not affiliated with or endorsed by PowerSchool.
+
+### Starting a new term
+
+- **Clear grades** empties the Grade and Real final semester grade columns. Class names, wanted grades, weights, and types stay.
+- **Clear all** removes every class. Your current GPA and settings stay.
+
+Both ask first, because they can't be undone. **Export** a backup beforehand if you might want the old grades.
 
 ### Understanding your required score
 
