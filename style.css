@@ -858,6 +858,24 @@ a.btn {
   color: var(--accent);
 }
 
+.help-figure {
+  margin: 0;
+}
+
+.help-figure img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.help-figure figcaption {
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
 .help-example {
   padding: 12px 14px;
   border-left: 3px solid var(--gold);
@@ -964,6 +982,55 @@ a.btn {
   outline: none;
   border-color: var(--accent);
   box-shadow: 0 0 0 3px rgba(0, 51, 160, 0.15);
+}
+
+.paste-switch {
+  display: flex;
+  gap: 4px;
+  margin: 14px 0 4px;
+  padding: 4px;
+  border: none;
+  border-radius: 10px;
+  background: var(--accent-soft);
+}
+
+.paste-switch label {
+  position: relative;
+  flex: 1;
+  cursor: pointer;
+}
+
+/* The radio buttons are invisible but still work with the keyboard and screen readers */
+.paste-switch input {
+  position: absolute;
+  opacity: 0;
+}
+
+.paste-switch span {
+  display: block;
+  padding: 8px 12px;
+  border-radius: 7px;
+  color: var(--accent);
+  font-weight: 600;
+  text-align: center;
+}
+
+.paste-switch small {
+  margin-left: 4px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: #fdf1c7;
+  color: #7a5a00;
+  font-size: 11px;
+}
+
+.paste-switch input:checked + span {
+  background: var(--accent);
+  color: #fff;
+}
+
+.paste-switch input:focus-visible + span {
+  box-shadow: 0 0 0 3px rgba(0, 51, 160, 0.3);
 }
 
 .paste-message {

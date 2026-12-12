@@ -12,7 +12,7 @@ A browser-based calculator for estimating the score needed on a final exam and c
 - Combine the current semester with prior semesters to estimate a new GPA
 - Support Normal, Honors, AP, and custom-weighted Other classes
 - Customize letter-grade cutoffs and grade points
-- Paste a copied PowerSchool page to fill in class names, current grades, and class types
+- Paste a copied PowerSchool or Schoology page to fill in class names, current grades, class types, and (from Schoology, experimental) final weights
 - Drag classes to reorder them
 - Clear just the grades or every class at once
 - Save data locally in the browser
@@ -34,15 +34,21 @@ A browser-based calculator for estimating the score needed on a final exam and c
 
 Your work saves automatically. Blank fields are left out of the math.
 
-### Paste from PowerSchool
+### Paste from PowerSchool or Schoology
 
-1. On a computer, open **Grades and Attendance** in PowerSchool, then select and copy the whole page.
-2. Click **Paste from PowerSchool** under the class table and paste into the box.
-3. Uncheck any classes you don't want, then click **Add to my classes**.
+1. On a computer, open the page with your grades:
+   - **PowerSchool:** open **Grades and Attendance**.
+   - **Schoology (experimental):** open **Grades > Grade Report**, click **Download Student Report**, then select the grading period and the classes you want to include.
+2. Select the whole page and copy it.
+3. Click **Paste grades** under the class table, choose PowerSchool or Schoology, and paste into the box.
+4. Uncheck any classes you don't want, then click **Add to my classes**.
 
-Classes already in the table are matched by name and only have their grade updated. Final weights and wanted grades still need to be entered by hand. If several terms have grades, the last one listed is used.
+Classes already in the table are matched by name and only have their grade updated, plus the final weight if it was blank. Wanted grades still need to be picked by hand.
 
-This was built around one school's PowerSchool layout, so other schools' pages may not be read correctly. This project is not affiliated with or endorsed by PowerSchool.
+- **PowerSchool** pages don't include final weights. If several terms have grades, the last one listed is used.
+- **Schoology** final weights are filled in only when a single final is left to grade and the category weights add up to 100%. Schoology may round grades to a whole number, which can shift the required score by a few points.
+
+This was built around one school's layout for each site, so other schools' pages may not be read correctly. This project is not affiliated with or endorsed by PowerSchool or Schoology.
 
 ### Starting a new term
 
@@ -92,7 +98,7 @@ So with the defaults an A in an Honors class counts as 4.75. A class earning an 
 
 Classes, GPA values, and settings are saved in the browser with `localStorage`. They are never sent to a server, so they don't follow you to another browser or device.
 
-Text pasted from PowerSchool is read in the browser and cleared from the box right away. Only the names, grades, and types of the classes you choose to add are saved.
+Text pasted from PowerSchool or Schoology is read in the browser and cleared from the box right away. Only the names, grades, types, and final weights of the classes you choose to add are saved.
 
 Use **Export** to download a JSON backup and **Import** to restore it, on the same device or another one. Use **Delete saved data** to remove everything the calculator stored in this browser.
 
@@ -123,6 +129,7 @@ Python's local server doesn't use `404.html` for missing pages. To test that, ru
 - `404.html` - Page shown for missing addresses, with the address filled in as the "wanted grade"
 - `ads.txt` - AdSense authorized seller declaration
 - `favicon.png` - Site icon
+- `example.png` - Filled-in class table shown in Help
 - `wrangler.jsonc` - Cloudflare Workers config, including the setting that serves `404.html`
 - `.assetsignore` - Files Cloudflare leaves out of the published site
 

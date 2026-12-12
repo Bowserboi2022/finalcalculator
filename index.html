@@ -69,7 +69,7 @@
         </table>
       </div>
       <button type="button" class="btn btn-add" id="addClass">+ Add class</button>
-      <button type="button" class="btn btn-add" id="pasteBtn" aria-haspopup="dialog" aria-controls="pasteDialog">Paste from PowerSchool</button>
+      <button type="button" class="btn btn-add" id="pasteBtn" aria-haspopup="dialog" aria-controls="pasteDialog" title="Fill in your classes from PowerSchool or Schoology">Paste grades</button>
       <button type="button" class="btn btn-clear" id="clearGrades" title="Clear the grades for every class. Names, weights and types stay.">Clear grades</button>
       <button type="button" class="btn btn-clear" id="clearAll" title="Remove every class. Your GPA info and settings stay.">Clear all</button>
     </section>
@@ -212,7 +212,11 @@
           <li>After the final, enter your <strong>Real final semester grade</strong> so your GPA uses your actual grade.</li>
           <li>For your overall GPA, enter your current GPA and how many semesters it covers in the GPA box.</li>
         </ol>
-        <p>School uses PowerSchool? <strong>Paste from PowerSchool</strong> fills in your class names and current grades for you.</p>
+        <figure class="help-figure">
+          <img src="example.png" width="1155" height="672" loading="lazy" alt="The class table filled in with seven classes, showing each one's grade, wanted grade, final weight, required score and class type." />
+          <figcaption>What it looks like filled in. The &minus;5.00% means that A is already locked in.</figcaption>
+        </figure>
+        <p>School uses PowerSchool or Schoology? <strong>Paste grades</strong> fills in your class names and current grades for you. With Schoology (experimental), it can often fill in final weights too.</p>
         <p>Your work saves automatically. Leave a field blank and it&rsquo;s left out of the math.</p>
       </details>
 
@@ -273,26 +277,36 @@
 
   <dialog class="help-dialog paste-dialog" id="pasteDialog" aria-labelledby="pasteTitle">
     <div class="help-dialog-header">
-      <h2 id="pasteTitle">Paste from PowerSchool</h2>
+      <h2 id="pasteTitle">Paste your grades</h2>
       <button type="button" class="help-close" id="closePaste" aria-label="Close">
         <span aria-hidden="true">&times;</span>
       </button>
     </div>
     <div class="paste-content">
+      <fieldset class="paste-switch">
+        <legend class="visually-hidden">Where are your grades?</legend>
+        <label><input type="radio" name="pasteSource" value="powerschool" checked /><span>PowerSchool</span></label>
+        <label><input type="radio" name="pasteSource" value="schoology" /><span>Schoology <small>Experimental</small></span></label>
+      </fieldset>
       <ol>
-        <li>On a computer, open <strong>Grades and Attendance</strong> in PowerSchool.</li>
+        <li data-source="powerschool">On a computer, open <strong>Grades and Attendance</strong> in PowerSchool.</li>
+        <li data-source="schoology" hidden>On a computer, open <strong>Grades &gt; Grade Report</strong> in Schoology.</li>
+        <li data-source="schoology" hidden>Click <strong>Download Student Report</strong>, select the grading period, and then the classes you want to include.</li>
         <li>Select the whole page (Ctrl+A, or &#8984;A on a Mac) and copy it (Ctrl+C or &#8984;C).</li>
         <li>Click in the box below and paste (Ctrl+V or &#8984;V).</li>
       </ol>
-      <textarea id="pasteText" rows="4" spellcheck="false" autocomplete="off" placeholder="Paste here" aria-label="Copied PowerSchool page"></textarea>
-      <p class="hint">This happens in your browser. Only the class names, grades and class types you add are kept. Your name, student ID and everything else you paste is thrown away.</p>
+      <textarea id="pasteText" rows="4" spellcheck="false" autocomplete="off" placeholder="Paste here" aria-label="Copied grades page"></textarea>
+      <p class="hint">This happens in your browser. Only the class names, grades, class types and final weights you add are kept. Your name, student ID and everything else you paste is thrown away.</p>
       <p class="paste-message" id="pasteMessage" role="status" aria-live="polite"></p>
       <div id="pastePreview" hidden>
         <ul class="paste-list" id="pasteList"></ul>
-        <p class="hint">Classes already in your table just get their grade updated. You&rsquo;ll still need to enter each final&rsquo;s weight and your wanted grade.</p>
+        <p class="hint">Classes already in your table just get their grade updated, plus the final weight if it was blank.
+          <span data-source="powerschool">You&rsquo;ll still need to enter each final&rsquo;s weight and your wanted grade.</span>
+          <span data-source="schoology" hidden>Schoology may round grades to a whole number, so type in the exact one if you know it. Check the final weights too, then pick your wanted grades.</span>
+        </p>
         <button type="button" class="btn btn-add" id="applyPaste">Add to my classes</button>
       </div>
-      <p class="hint paste-legal">Not affiliated with or endorsed by PowerSchool.</p>
+      <p class="hint paste-legal">Not affiliated with or endorsed by PowerSchool or Schoology.</p>
     </div>
   </dialog>
 

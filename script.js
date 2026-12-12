@@ -706,7 +706,10 @@ $("importFile").addEventListener("change", (e) => {
   if (file) importFile(file);
 });
 
-// ---------- Paste from PowerSchool ----------
+// ---------- Paste from PowerSchool or Schoology ----------
+
+const guessClassType = (name) =>
+  /\bAP\b/.test(name) ? "AP" : /\b(honors|hon|hnrs)\b/i.test(name) ? "Honors" : "Normal";
 
 // Reads the text copied from PowerSchool's "Grades and Attendance" page.
 // Each class starts with its period, like "3(A)" or "6-7(A)", then tab-separated attendance
@@ -733,13 +736,61 @@ function parsePowerSchool(text) {
     // With several terms posted, the last one is the most recent
     const grades = [...rest.join("\n").matchAll(/(?:^|[\n\t]) *[A-F][+-]? *\n *(\d{1,3}(?:\.\d+)?)%?(?=\s|$)/g)];
     const grade = grades.length ? grades[grades.length - 1][1] : "";
-    const type = /\bAP\b/.test(name) ? "AP" : /\b(honors|hon|hnrs)\b/i.test(name) ? "Honors" : "Normal";
+    const type = guessClassType(name);
 
     const key = name.toLowerCase();
     if (grade !== "" || !found.has(key)) found.set(key, { name, grade, type });
   }
   return [...found.values()];
 }
+
+// Reads the text copied from Schoology's printable grade report. Each class looks like:
+//   Course name : Section        (the line before "Grades")
+//   Grades
+//   Semester 1 (80%)             a category and its weight
+//   B+ (87%)                     its grade, or "-" if there isn't one yet
+//   Semester 1 Final (20%)
+//   -
+//   Course Grade
+//   B+ (87%)
+// Returns [{ name, grade, type, weight }], with weight "" when it isn't clear what the final is worth.
+function parseSchoology(text) {
+  const lines = text.replace(/\u00a0/g, " ").split(/\r\n|\r|\n/).map((l) => l.trim()).filter(Boolean);
+  const VALUE = /^(?:-|[A-F][+-]?|(?:[A-F][+-]? *\( *)?(\d{1,3}(?:\.\d+)?) *%(?: *\))?)$/; // "-", "A", "95%" or "A (95%)"
+  const CATEGORY = /^(.*?) *\((\d{1,3}(?:\.\d+)?)%\)$/; // "Semester 1 Final (20%)"; the name can be missing
+  const starts = lines.flatMap((l, i) => (i > 0 && l === "Grades" ? [i] : []));
+
+  const found = new Map();
+  starts.forEach((start, n) => {
+    const name = lines[start - 1].split(" : ")[0].trim().slice(0, 200);
+    if (!/[A-Za-z]{2}/.test(name)) return;
+    const body = lines.slice(start + 1, n + 1 < starts.length ? starts[n + 1] - 1 : lines.length);
+
+    let grade = "";
+    const categories = [];
+    for (let i = 0; i < body.length; i++) {
+      const isCourseGrade = /^Course Grade\b/i.test(body[i]);
+      const category = !isCourseGrade && !VALUE.test(body[i]) && body[i].match(CATEGORY);
+      if (!isCourseGrade && !category) continue;
+      const value = body[i + 1]?.match(VALUE);
+      if (value) i++;
+      if (isCourseGrade) grade = value?.[1] ?? "";
+      else categories.push({ name: category[1], weight: Number(category[2]), graded: Boolean(value) && value[0] !== "-" });
+    }
+
+    // Only trust the weight when one final is all that's left and everything adds up to 100%
+    const left = categories.filter((c) => !c.graded && c.weight > 0);
+    const total = categories.reduce((sum, c) => sum + c.weight, 0);
+    const isFinal = left.length === 1 && (left[0].name === "" || /final|exam/i.test(left[0].name));
+    const weight = isFinal && left[0].weight < 100 && Math.abs(total - 100) < 0.1 ? String(left[0].weight) : "";
+
+    const key = name.toLowerCase();
+    if (grade !== "" || !found.has(key)) found.set(key, { name, grade, type: guessClassType(name), weight });
+  });
+  return [...found.values()];
+}
+
+const PASTE_PARSERS = { powerschool: parsePowerSchool, schoology: parseSchoology };
 
 // Update classes that are already in the table (matched by name) and add the rest
 function applyPastedClasses(classes) {
@@ -748,7 +799,11 @@ function applyPastedClasses(classes) {
   for (const c of classes) {
     const existing = byName.get(c.name.toLowerCase());
     if (!existing) addRow({ ...EMPTY_ROW, ...c });
-    else if (c.grade !== "") fillRow(existing, { grade: c.grade });
+    else {
+      if (c.grade !== "") fillRow(existing, { grade: c.grade });
+      // Don't replace a weight that was typed in by hand
+      if (c.weight && readRow(existing).weight === "") fillRow(existing, { weight: c.weight });
+    }
   }
   for (const tr of rows) if (isRowEmpty(readRow(tr))) tr.remove();
   renumberRows();
@@ -757,6 +812,15 @@ function applyPastedClasses(classes) {
 }
 
 let pastedClasses = [];
+
+const pasteSource = () => document.querySelector('input[name="pasteSource"]:checked').value;
+
+function setPasteSource(source) {
+  document.querySelector(`input[name="pasteSource"][value="${source}"]`).checked = true;
+  document.querySelectorAll("#pasteDialog [data-source]").forEach((el) => {
+    el.hidden = el.dataset.source !== source;
+  });
+}
 
 function resetPaste() {
   pastedClasses = [];
@@ -787,6 +851,12 @@ function showPastePreview() {
         tag.textContent = c.type;
         label.append(tag);
       }
+      if (c.weight !== undefined) {
+        const weight = document.createElement("span");
+        weight.className = "paste-grade";
+        weight.textContent = c.weight === "" ? "Final weight not clear" : `Final ${c.weight}%`;
+        label.append(weight);
+      }
       const grade = document.createElement("span");
       grade.className = "paste-grade";
       grade.textContent = c.grade === "" ? "No grade yet" : `${c.grade}%`;
@@ -806,7 +876,13 @@ $("pasteBtn").addEventListener("click", () => {
 });
 $("pasteText").addEventListener("input", () => {
   const text = $("pasteText").value;
-  const classes = parsePowerSchool(text);
+  let classes = PASTE_PARSERS[pasteSource()](text);
+  if (!classes.length) {
+    // The switch may be on the wrong site, so try the other one
+    const other = Object.keys(PASTE_PARSERS).find((s) => s !== pasteSource());
+    classes = PASTE_PARSERS[other](text);
+    if (classes.length) setPasteSource(other);
+  }
   resetPaste(); // the pasted page has personal info in it, so don't leave it in the box
   if (classes.length) {
     pastedClasses = classes;
@@ -814,8 +890,16 @@ $("pasteText").addEventListener("input", () => {
     showPastePreview();
   } else if (text.trim()) {
     $("pasteMessage").textContent =
-      "Couldn't find any classes in that. Make sure you copied the whole Grades and Attendance page.";
+      pasteSource() === "schoology"
+        ? "Couldn't find any classes in that. Make sure you copied the whole grade report."
+        : "Couldn't find any classes in that. Make sure you copied the whole Grades and Attendance page.";
   }
+});
+document.querySelectorAll('input[name="pasteSource"]').forEach((radio) => {
+  radio.addEventListener("change", () => {
+    resetPaste();
+    setPasteSource(radio.value);
+  });
 });
 $("pasteList").addEventListener("change", () => {
   $("applyPaste").disabled = checkedPastedClasses().length === 0;
