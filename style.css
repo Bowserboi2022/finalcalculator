@@ -475,6 +475,10 @@ td input::placeholder {
   border-color: #94aadf;
 }
 
+.btn-reset-grades {
+  margin-top: 12px;
+}
+
 #calcTable .col-remove {
   width: 44px;
   padding-left: 0;

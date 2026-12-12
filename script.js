@@ -445,6 +445,24 @@ tbody.addEventListener("click", (e) => {
   $("addClass").focus();
 });
 
+// Clears both grade columns but keeps names, wanted grades, weights and types
+$("resetGrades").addEventListener("click", () => {
+  const graded = [...tbody.querySelectorAll("tr")].filter((tr) => {
+    const row = readRow(tr);
+    return row.grade !== "" || row.realFinal !== "";
+  });
+  if (!graded.length) {
+    showStatus("No grades to reset.");
+    return;
+  }
+  const n = graded.length;
+  if (!confirm(`Clear the grades for ${n} ${n === 1 ? "class" : "classes"}?\n\nClass names, wanted grades, final weights and class types will stay.`)) return;
+  for (const tr of graded) fillRow(tr, { grade: "", realFinal: "" });
+  saveClasses();
+  calculate();
+  showStatus("Grades reset.");
+});
+
 $("clearData").addEventListener("click", () => {
   if (!confirm("Delete all saved classes, GPA info and settings from this device?")) return;
   try {
