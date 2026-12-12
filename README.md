@@ -100,6 +100,10 @@ Python's local server doesn't use `404.html` for missing pages. To test that, ru
 - `script.js` - Calculations, GPA logic, imports, exports, and local storage
 - `privacy.html` - Privacy policy
 - `404.html` - Page shown for missing addresses, with the address filled in as the "wanted grade"
+- `robots.txt` - Crawler rules and AI usage preferences
+- `sitemap.xml` - Public pages for search engines (add new pages here)
+- `index.md` - Markdown version of the home page for AI agents (keep in step with the calculator)
+- `worker.js` - Serves `index.md` when a client asks for Markdown
 - `ads.txt` - AdSense authorized seller declaration
 - `favicon.png` - Site icon
 - `wrangler.jsonc` - Cloudflare Workers config, including the setting that serves `404.html`

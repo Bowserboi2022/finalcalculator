@@ -1,0 +1,6 @@
+# Search engines and AI answers are welcome to use this site. AI training is not.
+User-agent: *
+Content-Signal: search=yes, ai-input=yes, ai-train=no
+Allow: /
+
+Sitemap: https://my-grades.net/sitemap.xml
