@@ -923,3 +923,86 @@ a.btn {
 .not-found .btn-primary:hover {
   background: #002680;
 }
+
+/* ---------- Paste from PowerSchool ---------- */
+
+.paste-dialog {
+  width: min(620px, calc(100vw - 32px));
+}
+
+.paste-content {
+  padding: 4px 22px 20px;
+}
+
+.paste-content ol {
+  padding-left: 22px;
+}
+
+.paste-content li + li {
+  margin-top: 5px;
+}
+
+.paste-content textarea {
+  display: block;
+  width: 100%;
+  margin-bottom: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--head-bg);
+  color: var(--text);
+  font: inherit;
+  font-size: 16px;
+  resize: vertical;
+}
+
+.paste-content textarea:focus-visible {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(0, 51, 160, 0.15);
+}
+
+.paste-message {
+  margin: 14px 0 8px;
+  font-weight: 600;
+}
+
+.paste-message:empty {
+  display: none;
+}
+
+.paste-list {
+  margin: 0 0 10px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  list-style: none;
+}
+
+.paste-list li + li {
+  margin-top: 0;
+  border-top: 1px solid var(--border);
+}
+
+.paste-list label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  cursor: pointer;
+}
+
+.paste-name {
+  flex: 1;
+  min-width: 0;
+}
+
+.paste-grade {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.paste-legal {
+  margin-top: 16px;
+  font-size: 11.5px;
+}

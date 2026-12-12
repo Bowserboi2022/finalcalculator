@@ -671,3 +671,129 @@ $("importFile").addEventListener("change", (e) => {
   e.target.value = ""; // let the same file be picked again later
   if (file) importFile(file);
 });
+
+// ---------- Paste from PowerSchool ----------
+
+// Reads the text copied from PowerSchool's "Grades and Attendance" page.
+// Each class starts with its period, like "3(A)" or "6-7(A)", then tab-separated attendance
+// and the course name. Teacher and room follow, then a letter grade with its percent below it.
+// Returns [{ name, grade, type }], with grade "" when none is posted.
+function parsePowerSchool(text) {
+  const blocks = [];
+  for (const line of text.replace(/ /g, " ").split(/\r\n|\r|\n/)) {
+    if (/^\s*[\w,-]+\([^()\t]*\)\s*\t/.test(line)) blocks.push([line]);
+    else if (/^\s*Attendance Totals/i.test(line)) break;
+    else if (blocks.length) blocks[blocks.length - 1].push(line);
+  }
+
+  // The same class is often listed once per semester, so keep one entry for each name
+  const found = new Map();
+  for (const [first, ...rest] of blocks) {
+    const course = first.split("\t").map((c) => c.trim()).filter(Boolean).pop();
+    const name = course
+      .replace(/\s+Email\s.*$/, "")
+      .replace(/^Lunch_/i, "") // "Lunch_AP Physics" is a class that shares a period with lunch
+      .slice(0, 200);
+    if (!/[A-Za-z]{2}/.test(name)) continue;
+
+    // With several terms posted, the last one is the most recent
+    const grades = [...rest.join("\n").matchAll(/(?:^|[\n\t]) *[A-F][+-]? *\n *(\d{1,3}(?:\.\d+)?)%?(?=\s|$)/g)];
+    const grade = grades.length ? grades[grades.length - 1][1] : "";
+    const type = /\bAP\b/.test(name) ? "AP" : /\b(honors|hon|hnrs)\b/i.test(name) ? "Honors" : "Normal";
+
+    const key = name.toLowerCase();
+    if (grade !== "" || !found.has(key)) found.set(key, { name, grade, type });
+  }
+  return [...found.values()];
+}
+
+// Update classes that are already in the table (matched by name) and add the rest
+function applyPastedClasses(classes) {
+  const rows = [...tbody.querySelectorAll("tr")];
+  const byName = new Map(rows.map((tr) => [readRow(tr).name.trim().toLowerCase(), tr]));
+  for (const c of classes) {
+    const existing = byName.get(c.name.toLowerCase());
+    if (!existing) addRow({ ...EMPTY_ROW, ...c });
+    else if (c.grade !== "") fillRow(existing, { grade: c.grade });
+  }
+  for (const tr of rows) if (isRowEmpty(readRow(tr))) tr.remove();
+  renumberRows();
+  saveClasses();
+  calculate();
+}
+
+let pastedClasses = [];
+
+function resetPaste() {
+  pastedClasses = [];
+  $("pasteText").value = "";
+  $("pasteMessage").textContent = "";
+  $("pasteList").replaceChildren();
+  $("pastePreview").hidden = true;
+}
+
+const checkedPastedClasses = () =>
+  pastedClasses.filter((_, i) => $("pasteList").querySelectorAll("input")[i].checked);
+
+function showPastePreview() {
+  $("pasteList").replaceChildren(
+    ...pastedClasses.map((c) => {
+      const li = document.createElement("li");
+      const label = document.createElement("label");
+      const box = document.createElement("input");
+      box.type = "checkbox";
+      box.checked = c.grade !== "";
+      const name = document.createElement("span");
+      name.className = "paste-name";
+      name.textContent = c.name;
+      label.append(box, name);
+      if (c.type !== "Normal") {
+        const tag = document.createElement("span");
+        tag.className = "tag";
+        tag.textContent = c.type;
+        label.append(tag);
+      }
+      const grade = document.createElement("span");
+      grade.className = "paste-grade";
+      grade.textContent = c.grade === "" ? "No grade yet" : `${c.grade}%`;
+      label.append(grade);
+      li.append(label);
+      return li;
+    })
+  );
+  $("pastePreview").hidden = false;
+  $("applyPaste").disabled = checkedPastedClasses().length === 0;
+}
+
+$("pasteBtn").addEventListener("click", () => {
+  resetPaste();
+  $("pasteDialog").showModal();
+  $("pasteText").focus();
+});
+$("pasteText").addEventListener("input", () => {
+  const text = $("pasteText").value;
+  const classes = parsePowerSchool(text);
+  resetPaste(); // the pasted page has personal info in it, so don't leave it in the box
+  if (classes.length) {
+    pastedClasses = classes;
+    $("pasteMessage").textContent = `Found ${classes.length} ${classes.length === 1 ? "class" : "classes"}. Uncheck any you don't want.`;
+    showPastePreview();
+  } else if (text.trim()) {
+    $("pasteMessage").textContent =
+      "Couldn't find any classes in that. Make sure you copied the whole Grades and Attendance page.";
+  }
+});
+$("pasteList").addEventListener("change", () => {
+  $("applyPaste").disabled = checkedPastedClasses().length === 0;
+});
+$("applyPaste").addEventListener("click", () => {
+  const classes = checkedPastedClasses();
+  applyPastedClasses(classes);
+  $("pasteDialog").close();
+  showStatus(`Added or updated ${classes.length} ${classes.length === 1 ? "class" : "classes"}.`);
+});
+$("closePaste").addEventListener("click", () => $("pasteDialog").close());
+$("pasteDialog").addEventListener("close", resetPaste);
+$("pasteDialog").addEventListener("click", (e) => {
+  if (e.target === e.currentTarget) e.currentTarget.close();
+});

@@ -69,6 +69,7 @@
         </table>
       </div>
       <button type="button" class="btn btn-add" id="addClass">+ Add class</button>
+      <button type="button" class="btn btn-add" id="pasteBtn" aria-haspopup="dialog" aria-controls="pasteDialog">Paste from PowerSchool</button>
     </section>
 
     <!-- GPA results -->
@@ -209,6 +210,7 @@
           <li>After the final, enter your <strong>Real final semester grade</strong> so your GPA uses your actual grade.</li>
           <li>For your overall GPA, enter your current GPA and how many semesters it covers in the GPA box.</li>
         </ol>
+        <p>School uses PowerSchool? <strong>Paste from PowerSchool</strong> fills in your class names and current grades for you.</p>
         <p>Your work saves automatically. Leave a field blank and it&rsquo;s left out of the math.</p>
       </details>
 
@@ -261,6 +263,31 @@
         <p>Found a bug or have an idea? Email <a href="mailto:support@my-grades.net">support@my-grades.net</a>.</p>
         <p>This calculator is open source: <a href="https://github.com/Bowserboi2022/finalcalculator" target="_blank" rel="noopener">view it on GitHub</a>. Original site by Noah Bandstra.</p>
       </details>
+    </div>
+  </dialog>
+
+  <dialog class="help-dialog paste-dialog" id="pasteDialog" aria-labelledby="pasteTitle">
+    <div class="help-dialog-header">
+      <h2 id="pasteTitle">Paste from PowerSchool</h2>
+      <button type="button" class="help-close" id="closePaste" aria-label="Close">
+        <span aria-hidden="true">&times;</span>
+      </button>
+    </div>
+    <div class="paste-content">
+      <ol>
+        <li>On a computer, open <strong>Grades and Attendance</strong> in PowerSchool.</li>
+        <li>Select the whole page (Ctrl+A, or &#8984;A on a Mac) and copy it (Ctrl+C or &#8984;C).</li>
+        <li>Click in the box below and paste (Ctrl+V or &#8984;V).</li>
+      </ol>
+      <textarea id="pasteText" rows="4" spellcheck="false" autocomplete="off" placeholder="Paste here" aria-label="Copied PowerSchool page"></textarea>
+      <p class="hint">This happens in your browser. Only the class names, grades and class types you add are kept. Your name, student ID and everything else you paste is thrown away.</p>
+      <p class="paste-message" id="pasteMessage" role="status" aria-live="polite"></p>
+      <div id="pastePreview" hidden>
+        <ul class="paste-list" id="pasteList"></ul>
+        <p class="hint">Classes already in your table just get their grade updated. You&rsquo;ll still need to enter each final&rsquo;s weight and your wanted grade.</p>
+        <button type="button" class="btn btn-add" id="applyPaste">Add to my classes</button>
+      </div>
+      <p class="hint paste-legal">Not affiliated with or endorsed by PowerSchool.</p>
     </div>
   </dialog>
 
