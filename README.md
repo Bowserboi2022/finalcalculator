@@ -98,6 +98,7 @@ Python's local server doesn't use `404.html` for missing pages. To test that, ru
 - `index.html` - Page structure, controls, and the Help dialog
 - `style.css` - Layout and responsive styling
 - `script.js` - Calculations, GPA logic, imports, exports, and local storage
+- `what-do-i-need-on-my-final.html`, `weighted-vs-unweighted-gpa.html` - Guides (keep in step with the calculator's defaults)
 - `privacy.html` - Privacy policy
 - `404.html` - Page shown for missing addresses, with the address filled in as the "wanted grade"
 - `robots.txt` - Crawler rules and AI usage preferences
@@ -107,6 +108,7 @@ Python's local server doesn't use `404.html` for missing pages. To test that, ru
 - `ads.txt` - AdSense authorized seller declaration
 - `favicon.png` - Site icon
 - `wrangler.jsonc` - Cloudflare Workers config, including the setting that serves `404.html`
+- `_redirects` - Addresses that forward somewhere else, such as `/calculator` to the home page
 - `.assetsignore` - Files Cloudflare leaves out of the published site
 
 ## Credits

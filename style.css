@@ -861,6 +861,57 @@ a.btn {
   background: var(--accent-soft);
 }
 
+/* ---------- Guide pages ---------- */
+
+.guide ol,
+.guide pre {
+  margin: 0 0 12px;
+  max-width: 760px;
+}
+
+.guide li + li {
+  margin-top: 6px;
+}
+
+.guide pre {
+  padding: 12px 14px;
+  white-space: pre-wrap;
+  border-radius: 8px;
+  background: var(--accent-soft);
+  font-size: 13px;
+}
+
+.guide .table-scroll {
+  margin-bottom: 14px;
+  max-width: 760px;
+}
+
+.guide tbody th,
+.guide tfoot th {
+  text-align: left;
+}
+
+.guide tbody th,
+.guide tbody td,
+.guide tfoot th,
+.guide tfoot td {
+  padding: 9px 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.guide tfoot th,
+.guide tfoot td {
+  font-weight: 700;
+}
+
+.guide .over {
+  color: #b42318;
+}
+
+.guide .guide-cta {
+  margin-top: 24px;
+}
+
 /* ---------- 404 page ---------- */
 
 .not-found {

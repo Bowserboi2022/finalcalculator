@@ -29,6 +29,11 @@ Weighted GPA adds the class weight minus 1 to each class's grade points. Default
 
 New GPA = (Current GPA x Completed semesters + This semester's GPA) / (Completed semesters + 1)
 
+## Guides
+
+- What do I need on my final?: https://my-grades.net/what-do-i-need-on-my-final
+- Weighted vs. unweighted GPA: https://my-grades.net/weighted-vs-unweighted-gpa
+
 ## Privacy
 
 Grades stay in the student's browser and are never sent to a server. The site shows Google ads, which may use cookies. Privacy policy: https://my-grades.net/privacy
