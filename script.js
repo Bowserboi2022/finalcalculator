@@ -354,8 +354,14 @@ function calculate() {
   let totalUnweighted = 0;
   let totalWeighted = 0;
   let count = 0;
+  let anyGrades = false;
+  let anyClasses = false;
 
   for (const tr of tbody.querySelectorAll("tr")) {
+    const row = readRow(tr);
+    if (row.grade !== "" || row.realFinal !== "") anyGrades = true;
+    if (!isRowEmpty(row)) anyClasses = true;
+
     const gradeVal = tr.querySelector(".grade").value;
     const wanted = tr.querySelector(".wanted").value;
     const weightVal = tr.querySelector(".weight").value;
@@ -394,6 +400,10 @@ function calculate() {
       delete tr.dataset.weighted;
     }
   }
+
+  // Gray out the clear buttons when there's nothing for them to clear
+  $("clearGrades").disabled = !anyGrades;
+  $("clearAll").disabled = !anyClasses;
 
   $("semUnweighted").textContent = count ? fmt(totalUnweighted / count) : "—";
   $("semWeighted").textContent = count ? fmt(totalWeighted / count) : "—";
@@ -812,6 +822,7 @@ function applyPastedClasses(classes) {
 }
 
 let pastedClasses = [];
+let typedValues = new Map(); // pasted class -> grade or final weight typed in step 2
 
 const pasteSource = () => document.querySelector('input[name="pasteSource"]:checked').value;
 
@@ -824,50 +835,101 @@ function setPasteSource(source) {
 
 function resetPaste() {
   pastedClasses = [];
+  typedValues = new Map();
   $("pasteText").value = "";
   $("pasteMessage").textContent = "";
   $("pasteList").replaceChildren();
   $("pastePreview").hidden = true;
+  $("fillRows").replaceChildren();
+  showFillStep(false);
 }
 
 const checkedPastedClasses = () =>
   pastedClasses.filter((_, i) => $("pasteList").querySelectorAll("input")[i].checked);
 
+// The pasted value, or the one already in the table for that class
+function knownValue(c, field) {
+  if (c[field]) return c[field];
+  const rows = [...tbody.querySelectorAll("tr")].map(readRow);
+  return rows.findLast((row) => row.name.trim().toLowerCase() === c.name.toLowerCase())?.[field] ?? "";
+}
+
+// No grade yet, or (from Schoology) a final weight that wasn't clear.
+// Values already in the table don't need to be asked for again.
+const isMissingInfo = (c) =>
+  knownValue(c, "grade") === "" || (c.weight === "" && knownValue(c, "weight") === "");
+
+// "Next" shows when a checked class is missing info.
+// Then "Add to my classes" sits just left of it, without its blue highlight.
+function updatePasteButtons() {
+  const checked = checkedPastedClasses();
+  const needsMore = checked.some(isMissingInfo);
+  $("applyPaste").disabled = checked.length === 0;
+  $("applyPaste").classList.toggle("btn-add", !needsMore);
+  $("nextPaste").hidden = !needsMore;
+}
+
+// The class name, with an Honors/AP/Other tag (used by both paste tables)
+function classNameCell(c) {
+  const td = document.createElement("td");
+  const wrap = document.createElement("div");
+  wrap.className = "paste-class";
+  const name = document.createElement("span");
+  name.textContent = c.name;
+  wrap.append(name);
+  if (c.type !== "Normal") {
+    const tag = document.createElement("span");
+    tag.className = "tag";
+    tag.textContent = c.type;
+    wrap.append(tag);
+  }
+  td.append(wrap);
+  return td;
+}
+
+// A percent, or grayed-out text when there isn't one
+function valueCell(value, missingText) {
+  const td = document.createElement("td");
+  td.className = "num";
+  if (value) td.textContent = `${value}%`;
+  else {
+    const span = document.createElement("span");
+    span.className = "paste-missing";
+    span.textContent = missingText;
+    td.append(span);
+  }
+  return td;
+}
+
 function showPastePreview() {
   $("pasteList").replaceChildren(
     ...pastedClasses.map((c) => {
-      const li = document.createElement("li");
-      const label = document.createElement("label");
+      const tr = document.createElement("tr");
+      const check = document.createElement("td");
+      check.className = "col-check";
       const box = document.createElement("input");
       box.type = "checkbox";
       box.checked = c.grade !== "";
-      const name = document.createElement("span");
-      name.className = "paste-name";
-      name.textContent = c.name;
-      label.append(box, name);
-      if (c.type !== "Normal") {
-        const tag = document.createElement("span");
-        tag.className = "tag";
-        tag.textContent = c.type;
-        label.append(tag);
-      }
-      if (c.weight !== undefined) {
-        const weight = document.createElement("span");
-        weight.className = "paste-grade";
-        weight.textContent = c.weight === "" ? "Final weight not clear" : `Final ${c.weight}%`;
-        label.append(weight);
-      }
-      const grade = document.createElement("span");
-      grade.className = "paste-grade";
-      grade.textContent = c.grade === "" ? "No grade yet" : `${c.grade}%`;
-      label.append(grade);
-      li.append(label);
-      return li;
+      box.setAttribute("aria-label", `Add ${c.name}`);
+      check.append(box);
+      // PowerSchool pages never have final weights, so there's nothing to call unclear
+      const weightMissing = c.weight === undefined ? "—" : "Not clear";
+      tr.append(check, classNameCell(c), valueCell(c.grade, "No grade yet"), valueCell(c.weight, weightMissing));
+      return tr;
     })
   );
   $("pastePreview").hidden = false;
-  $("applyPaste").disabled = checkedPastedClasses().length === 0;
+  updatePasteButtons();
 }
+
+// Clicking anywhere on a row checks or unchecks it
+$("pasteList").addEventListener("click", (e) => {
+  const tr = e.target.closest("tr");
+  if (!tr || e.target.matches("input")) return;
+  const box = tr.querySelector("input");
+  box.checked = !box.checked;
+  box.dispatchEvent(new Event("change", { bubbles: true }));
+});
 
 $("pasteBtn").addEventListener("click", () => {
   resetPaste();
@@ -888,6 +950,8 @@ $("pasteText").addEventListener("input", () => {
     pastedClasses = classes;
     $("pasteMessage").textContent = `Found ${classes.length} ${classes.length === 1 ? "class" : "classes"}. Uncheck any you don't want.`;
     showPastePreview();
+    // A long list can push the buttons out of view, so jump to the bottom
+    $("pasteDialog").scrollTop = $("pasteDialog").scrollHeight;
   } else if (text.trim()) {
     $("pasteMessage").textContent =
       pasteSource() === "schoology"
@@ -901,15 +965,78 @@ document.querySelectorAll('input[name="pasteSource"]').forEach((radio) => {
     setPasteSource(radio.value);
   });
 });
-$("pasteList").addEventListener("change", () => {
-  $("applyPaste").disabled = checkedPastedClasses().length === 0;
-});
-$("applyPaste").addEventListener("click", () => {
-  const classes = checkedPastedClasses();
+$("pasteList").addEventListener("change", updatePasteButtons);
+function addPastedClasses() {
+  const classes = checkedPastedClasses().map((c) => ({ ...c, ...typedValues.get(c) }));
   applyPastedClasses(classes);
   $("pasteDialog").close();
   showStatus(`Added or updated ${classes.length} ${classes.length === 1 ? "class" : "classes"}.`);
+}
+$("applyPaste").addEventListener("click", addPastedClasses);
+
+// ---------- Step 2: fill in what's missing ----------
+
+let fillClasses = []; // the checked classes listed in step 2, in order
+
+// Switches the paste window between the paste step and the fill-in step
+function showFillStep(show) {
+  $("pasteStep").hidden = show;
+  $("fillStep").hidden = !show;
+  $("pasteTitle").textContent = show ? "Fill in what’s missing" : "Paste your grades";
+}
+
+// A cell with the known value, or a box to type it in if there isn't one
+function fillCell(c, index, field, label) {
+  const td = document.createElement("td");
+  const known = knownValue(c, field);
+  if (known) {
+    td.className = "num";
+    td.textContent = `${known}%`;
+    return td;
+  }
+  const input = document.createElement("input");
+  input.type = "number";
+  input.inputMode = "decimal";
+  input.step = "0.01";
+  input.dataset.index = index;
+  input.dataset.field = field;
+  input.value = typedValues.get(c)?.[field] ?? "";
+  input.setAttribute("aria-label", `${c.name} ${label}`);
+  td.append(input);
+  return td;
+}
+
+$("nextPaste").addEventListener("click", () => {
+  fillClasses = checkedPastedClasses().filter(isMissingInfo);
+  $("fillRows").replaceChildren(
+    ...fillClasses.map((c, i) => {
+      const tr = document.createElement("tr");
+      tr.append(classNameCell(c), fillCell(c, i, "grade", "grade"), fillCell(c, i, "weight", "final weight"));
+      return tr;
+    })
+  );
+  showFillStep(true);
+  $("pasteDialog").scrollTop = 0;
+  $("fillRows").querySelector("input")?.focus();
 });
+
+$("backPaste").addEventListener("click", () => {
+  showFillStep(false);
+  $("pasteDialog").scrollTop = $("pasteDialog").scrollHeight;
+  $("nextPaste").focus();
+});
+
+// Remember what's typed, so it's still there after going Back
+$("fillRows").addEventListener("input", (e) => {
+  const { index, field } = e.target.dataset;
+  const c = fillClasses[index];
+  const typed = { ...typedValues.get(c) };
+  if (e.target.value === "") delete typed[field]; // blank, or not a number
+  else typed[field] = e.target.value;
+  typedValues.set(c, typed);
+});
+
+$("finishPaste").addEventListener("click", addPastedClasses);
 $("closePaste").addEventListener("click", () => $("pasteDialog").close());
 $("pasteDialog").addEventListener("close", resetPaste);
 $("pasteDialog").addEventListener("click", (e) => {

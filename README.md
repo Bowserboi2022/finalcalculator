@@ -41,7 +41,7 @@ Your work saves automatically. Blank fields are left out of the math.
    - **Schoology (experimental):** open **Grades > Grade Report**, click **Download Student Report**, then select the grading period and the classes you want to include.
 2. Select the whole page and copy it.
 3. Click **Paste grades** under the class table, choose PowerSchool or Schoology, and paste into the box.
-4. Uncheck any classes you don't want, then click **Add to my classes**.
+4. Uncheck any classes you don't want, then click **Add to my classes**. If **Next** appears, click it to fill in missing grades or final weights first.
 
 Classes already in the table are matched by name and only have their grade updated, plus the final weight if it was blank. Wanted grades still need to be picked by hand.
 
@@ -129,6 +129,7 @@ Python's local server doesn't use `404.html` for missing pages. To test that, ru
 - `404.html` - Page shown for missing addresses, with the address filled in as the "wanted grade"
 - `ads.txt` - AdSense authorized seller declaration
 - `favicon.png` - Site icon
+- `CHANGELOG.md` - What changed, newest first
 - `example.png` - Filled-in class table shown in Help
 - `wrangler.jsonc` - Cloudflare Workers config, including the setting that serves `404.html`
 - `.assetsignore` - Files Cloudflare leaves out of the published site
