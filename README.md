@@ -138,4 +138,4 @@ Python's local server doesn't use `404.html` for missing pages. To test that, ru
 
 Original site by Noah Bandstra.
 
-For suggestions or feedback, contact [support@my-grades.net](mailto:support@my-grades.net).
+For suggestions or feedback, contact [support@my-grades.net](mailto:support@my-grades.net) or find us on Instagram at [@thebestgradecalculator](https://www.instagram.com/thebestgradecalculator/).

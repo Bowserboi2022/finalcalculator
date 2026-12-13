@@ -11,6 +11,7 @@ Notable changes to the Final Score & GPA Calculator, newest first.
 - Paste grades from Schoology (experimental) as well as PowerSchool. A switch in the paste window picks the site, and if nothing is found the other site is tried automatically.
 - Final weights are filled in from Schoology when a single final is left to grade and the category weights add up to 100%.
 - A **Next** button in the paste window, shown when a checked class has no grade yet or an unclear final weight. It opens a **Fill in what's missing** step: a table of those classes with a box for each missing grade or final weight, plus **Back** and **Add to my classes** buttons.
+- A link to the Instagram account, @thebestgradecalculator, at the bottom of the page.
 
 ### Changed
 - Pasting into a class already in the table also fills in its final weight if that was blank.
