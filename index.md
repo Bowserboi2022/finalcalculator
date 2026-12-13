@@ -18,6 +18,8 @@ The final weight is a decimal (20% = 0.2).
 
 Example: with an 85% going in, a final worth 20%, and a B cutoff of 79.5%, the required score is (79.5 - 85 x 0.8) / 0.2 = 57.5%.
 
+Students can also aim for a plus, flat or minus grade. By default a flat A starts at 93% and an A+ at 97% (B: 83/87, C: 73/77, D: 63/67). A minus starts at the letter's minimum. This doesn't change GPA.
+
 - Over 100%: the grade can't be reached on the final alone.
 - 0% or below: the grade is already locked in.
 

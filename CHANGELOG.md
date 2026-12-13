@@ -2,6 +2,12 @@
 
 Notable changes to the Final Score & GPA Calculator, newest first.
 
+## Unreleased
+
+### Added
+- A **+/−** column next to Wanted grade, for aiming at a plus, flat or minus grade. It starts on **Any**, which works the same as before.
+- **Flat %** and **+ %** columns in the grading scale settings. A flat A starts at 93 and an A+ at 97 by default.
+
 ## 2026-12-13 (later that day)
 
 ### Added

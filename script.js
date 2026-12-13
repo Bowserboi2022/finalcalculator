@@ -1,8 +1,12 @@
 const LETTERS = ["A", "B", "C", "D", "F"];
+const PLUS_MINUS = ["Any", "+", "Flat", "-"]; // "Any" is the lowest percent for the letter, the same as "-"
 const CLASS_TYPES = ["Normal", "Honors", "AP", "Other"];
 
 const DEFAULTS = {
   min: { A: 89.5, B: 79.5, C: 69.5, D: 59.5, F: 0 },
+  // Where a minus turns into a flat letter, and a flat letter into a plus. F has neither.
+  flat: { A: 93, B: 83, C: 73, D: 63 },
+  plus: { A: 97, B: 87, C: 77, D: 67 },
   points: { A: 4, B: 3, C: 2, D: 1, F: 0 },
   // Shown as multipliers: Normal = 1. A class gets (weight - 1) added to its grade point.
   weights: { Honors: 1.75, AP: 2, Other: 1.5 },
@@ -13,9 +17,10 @@ const OLD_STORAGE_KEY = "gradeCalc.settings.v1"; // stored weights as bonuses (0
 const PREVIOUS_STORAGE_KEY = "gradeCalc.settings.v2";
 const CLASSES_KEY = "gradeCalc.classes.v2";
 const OLD_CLASSES_KEY = "gradeCalc.classes.v1"; // always held 8 rows
-const ROW_FIELDS = ["name", "grade", "wanted", "weight", "realFinal", "type"];
+const ROW_FIELDS = ["name", "grade", "wanted", "plusMinus", "weight", "realFinal", "type"];
 const SAVED_INPUT_IDS = [
   ...LETTERS.flatMap((l) => [`min-${l}`, `pts-${l}`]),
+  ...Object.keys(DEFAULTS.flat).flatMap((l) => [`flat-${l}`, `plus-${l}`]),
   "w-Honors",
   "w-AP",
   "w-Other",
@@ -34,11 +39,12 @@ const FIELD_LABELS = {
   name: "name",
   grade: "grade",
   wanted: "wanted grade",
+  plusMinus: "wanted plus or minus",
   weight: "final weight",
   realFinal: "real final semester grade",
   type: "class type",
 };
-const EMPTY_ROW = { name: "", grade: "", wanted: "A", weight: "", realFinal: "", type: "Normal" };
+const EMPTY_ROW = { name: "", grade: "", wanted: "A", plusMinus: "Any", weight: "", realFinal: "", type: "Normal" };
 
 function createRow() {
   const tr = document.createElement("tr");
@@ -53,6 +59,11 @@ function createRow() {
     <td>
       <select class="wanted">
         ${LETTERS.map((l) => `<option value="${l}">${l}</option>`).join("")}
+      </select>
+    </td>
+    <td>
+      <select class="plusMinus">
+        ${PLUS_MINUS.map((p) => `<option value="${p}">${p}</option>`).join("")}
       </select>
     </td>
     <td><input type="number" inputmode="decimal" step="0.01" class="weight" /></td>
@@ -256,6 +267,10 @@ function defaultValues() {
     v[`min-${l}`] = DEFAULTS.min[l];
     v[`pts-${l}`] = DEFAULTS.points[l];
   }
+  for (const l of Object.keys(DEFAULTS.flat)) {
+    v[`flat-${l}`] = DEFAULTS.flat[l];
+    v[`plus-${l}`] = DEFAULTS.plus[l];
+  }
   for (const t of Object.keys(DEFAULTS.weights)) v[`w-${t}`] = DEFAULTS.weights[t];
   return v;
 }
@@ -358,13 +373,19 @@ function num(id, fallback) {
 function readConfig() {
   const min = {};
   const points = {};
+  const flat = {};
+  const plus = {};
   for (const l of LETTERS) {
     min[l] = num(`min-${l}`, DEFAULTS.min[l]);
     points[l] = num(`pts-${l}`, DEFAULTS.points[l]);
   }
+  for (const l of Object.keys(DEFAULTS.flat)) {
+    flat[l] = num(`flat-${l}`, DEFAULTS.flat[l]);
+    plus[l] = num(`plus-${l}`, DEFAULTS.plus[l]);
+  }
   const weights = { Normal: 1 };
   for (const t of Object.keys(DEFAULTS.weights)) weights[t] = num(`w-${t}`, DEFAULTS.weights[t]);
-  return { min, points, weights };
+  return { min, flat, plus, points, weights };
 }
 
 // ---------- Calculation ----------
@@ -376,6 +397,13 @@ function getUnweightedPoints(pct, cfg) {
     if (pct >= cfg.min[letter]) return cfg.points[letter];
   }
   return 0;
+}
+
+// The lowest percent that earns the wanted grade, such as 97 for an A+
+function wantedCutoff(letter, plusMinus, cfg) {
+  if (plusMinus === "+") return cfg.plus[letter] ?? cfg.min[letter];
+  if (plusMinus === "Flat") return cfg.flat[letter] ?? cfg.min[letter];
+  return cfg.min[letter];
 }
 
 const fmt = (n) => n.toFixed(2);
@@ -402,7 +430,6 @@ function calculate() {
     if (!isRowEmpty(row)) anyClasses = true;
 
     const gradeVal = tr.querySelector(".grade").value;
-    const wanted = tr.querySelector(".wanted").value;
     const weightVal = tr.querySelector(".weight").value;
     const realFinalVal = tr.querySelector(".realFinal").value;
     const type = tr.querySelector(".type").value;
@@ -413,7 +440,7 @@ function calculate() {
     const g = parseFloat(gradeVal);
     const w = parseFloat(weightVal) / 100;
     if (Number.isFinite(g) && Number.isFinite(w) && w > 0) {
-      const req = (cfg.min[wanted] - g * (1 - w)) / w;
+      const req = (wantedCutoff(row.wanted, row.plusMinus, cfg) - g * (1 - w)) / w;
       reqCell.textContent = fmt(req) + "%";
       reqCell.classList.remove("empty");
     } else {
@@ -592,6 +619,10 @@ function buildExport() {
       minimumPercent: toNumberOrNull($(`min-${l}`).value),
       gradePoint: toNumberOrNull($(`pts-${l}`).value),
     };
+    if (l in DEFAULTS.flat) {
+      gradingScale[l].flatPercent = toNumberOrNull($(`flat-${l}`).value);
+      gradingScale[l].plusPercent = toNumberOrNull($(`plus-${l}`).value);
+    }
   }
   const classTypeWeights = {};
   for (const t of Object.keys(DEFAULTS.weights)) {
@@ -603,6 +634,7 @@ function buildExport() {
       name: row.name,
       grade: toNumberOrNull(row.grade),
       wantedGrade: row.wanted,
+      wantedPlusMinus: row.plusMinus,
       finalWeight: toNumberOrNull(row.weight),
       realFinalGrade: toNumberOrNull(row.realFinal),
       classType: row.type,
@@ -659,6 +691,12 @@ function parseImport(data) {
     const pts = toInputValue(entry.gradePoint);
     if (min !== "") values[`min-${l}`] = min;
     if (pts !== "") values[`pts-${l}`] = pts;
+    if (l in DEFAULTS.flat) {
+      const flat = toInputValue(entry.flatPercent);
+      const plus = toInputValue(entry.plusPercent);
+      if (flat !== "") values[`flat-${l}`] = flat;
+      if (plus !== "") values[`plus-${l}`] = plus;
+    }
   }
   const weights = isObject(settings.classTypeWeights) ? settings.classTypeWeights : {};
   for (const t of Object.keys(DEFAULTS.weights)) {
@@ -675,6 +713,7 @@ function parseImport(data) {
     name: typeof c.name === "string" ? c.name.slice(0, 200) : "",
     grade: toInputValue(c.grade),
     wanted: LETTERS.includes(c.wantedGrade) ? c.wantedGrade : "A",
+    plusMinus: PLUS_MINUS.includes(c.wantedPlusMinus) ? c.wantedPlusMinus : "Any",
     weight: toInputValue(c.finalWeight),
     realFinal: toInputValue(c.realFinalGrade),
     type: CLASS_TYPES.includes(c.classType) ? c.classType : "Normal",

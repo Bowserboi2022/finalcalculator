@@ -45,6 +45,7 @@
               <th class="col-class">Class</th>
               <th>Grade (%)</th>
               <th>Wanted grade</th>
+              <th>+/&minus;</th>
               <th>Final weight (%)</th>
               <th>Required score</th>
               <th>Real final semester grade (%)</th>
@@ -59,6 +60,7 @@
               <td><span class="tag">Example</span> Format</td>
               <td class="num">100%</td>
               <td class="center">A</td>
+              <td class="center">Any</td>
               <td class="num">15%</td>
               <td class="num">30.00%</td>
               <td class="num">91.22%</td>
@@ -139,17 +141,20 @@
           <tr>
             <th>Letter grade</th>
             <th>Minimum %</th>
+            <th>Flat %</th>
+            <th>+ %</th>
             <th>Grade point</th>
           </tr>
         </thead>
         <tbody>
-          <tr><td><span class="grade-pill">A</span></td><td><input type="number" inputmode="decimal" step="0.01" id="min-A" aria-label="Minimum percent for A" /></td><td><input type="number" inputmode="decimal" step="0.01" id="pts-A" aria-label="Grade point for A" /></td></tr>
-          <tr><td><span class="grade-pill">B</span></td><td><input type="number" inputmode="decimal" step="0.01" id="min-B" aria-label="Minimum percent for B" /></td><td><input type="number" inputmode="decimal" step="0.01" id="pts-B" aria-label="Grade point for B" /></td></tr>
-          <tr><td><span class="grade-pill">C</span></td><td><input type="number" inputmode="decimal" step="0.01" id="min-C" aria-label="Minimum percent for C" /></td><td><input type="number" inputmode="decimal" step="0.01" id="pts-C" aria-label="Grade point for C" /></td></tr>
-          <tr><td><span class="grade-pill">D</span></td><td><input type="number" inputmode="decimal" step="0.01" id="min-D" aria-label="Minimum percent for D" /></td><td><input type="number" inputmode="decimal" step="0.01" id="pts-D" aria-label="Grade point for D" /></td></tr>
-          <tr><td><span class="grade-pill">F</span></td><td><input type="number" inputmode="decimal" step="0.01" id="min-F" aria-label="Minimum percent for F" /></td><td><input type="number" inputmode="decimal" step="0.01" id="pts-F" aria-label="Grade point for F" /></td></tr>
+          <tr><td><span class="grade-pill">A</span></td><td><input type="number" inputmode="decimal" step="0.01" id="min-A" aria-label="Minimum percent for A" /></td><td><input type="number" inputmode="decimal" step="0.01" id="flat-A" aria-label="Minimum percent for a flat A" /></td><td><input type="number" inputmode="decimal" step="0.01" id="plus-A" aria-label="Minimum percent for A plus" /></td><td><input type="number" inputmode="decimal" step="0.01" id="pts-A" aria-label="Grade point for A" /></td></tr>
+          <tr><td><span class="grade-pill">B</span></td><td><input type="number" inputmode="decimal" step="0.01" id="min-B" aria-label="Minimum percent for B" /></td><td><input type="number" inputmode="decimal" step="0.01" id="flat-B" aria-label="Minimum percent for a flat B" /></td><td><input type="number" inputmode="decimal" step="0.01" id="plus-B" aria-label="Minimum percent for B plus" /></td><td><input type="number" inputmode="decimal" step="0.01" id="pts-B" aria-label="Grade point for B" /></td></tr>
+          <tr><td><span class="grade-pill">C</span></td><td><input type="number" inputmode="decimal" step="0.01" id="min-C" aria-label="Minimum percent for C" /></td><td><input type="number" inputmode="decimal" step="0.01" id="flat-C" aria-label="Minimum percent for a flat C" /></td><td><input type="number" inputmode="decimal" step="0.01" id="plus-C" aria-label="Minimum percent for C plus" /></td><td><input type="number" inputmode="decimal" step="0.01" id="pts-C" aria-label="Grade point for C" /></td></tr>
+          <tr><td><span class="grade-pill">D</span></td><td><input type="number" inputmode="decimal" step="0.01" id="min-D" aria-label="Minimum percent for D" /></td><td><input type="number" inputmode="decimal" step="0.01" id="flat-D" aria-label="Minimum percent for a flat D" /></td><td><input type="number" inputmode="decimal" step="0.01" id="plus-D" aria-label="Minimum percent for D plus" /></td><td><input type="number" inputmode="decimal" step="0.01" id="pts-D" aria-label="Grade point for D" /></td></tr>
+          <tr><td><span class="grade-pill">F</span></td><td><input type="number" inputmode="decimal" step="0.01" id="min-F" aria-label="Minimum percent for F" /></td><td class="fixed">&mdash;</td><td class="fixed">&mdash;</td><td><input type="number" inputmode="decimal" step="0.01" id="pts-F" aria-label="Grade point for F" /></td></tr>
         </tbody>
       </table>
+      <p class="hint">Minimum % is the lowest grade that earns the letter, so it&rsquo;s also where a minus starts. Flat % is where the minus goes away (A&minus; becomes A), and + % is where the plus starts. These only change the required score. GPA uses the letter.</p>
 
       <h3>Class type weights</h3>
       <table class="config-table">
@@ -209,6 +214,7 @@
             <ul>
               <li><strong>Grade (%)</strong>: your grade right now, before the final</li>
               <li><strong>Wanted grade</strong>: the letter grade you&rsquo;re aiming for</li>
+              <li><strong>+/&minus;</strong>: pick +, Flat or - if your school uses them, such as + for an A+. Leave it on Any if you just want the letter</li>
               <li><strong>Final weight (%)</strong>: how much the final counts toward your semester grade (check your syllabus)</li>
               <li><strong>Class type</strong>: Normal, Honors, AP or Other, for weighted GPA</li>
             </ul>

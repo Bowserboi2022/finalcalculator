@@ -11,7 +11,8 @@ A browser-based calculator for estimating the score needed on a final exam and c
 - Calculate unweighted and weighted semester GPA
 - Combine the current semester with prior semesters to estimate a new GPA
 - Support Normal, Honors, AP, and custom-weighted Other classes
-- Customize letter-grade cutoffs and grade points
+- Aim for a plus, flat, or minus grade
+- Customize letter-grade, plus, and minus cutoffs and grade points
 - Paste a copied PowerSchool or Schoology page to fill in class names, current grades, class types, and (from Schoology, experimental) final weights
 - Drag classes to reorder them
 - Move between boxes with the arrow keys
@@ -26,6 +27,7 @@ A browser-based calculator for estimating the score needed on a final exam and c
 1. Add a row for each class and fill in:
    - **Grade (%)**: your grade right now, before the final
    - **Wanted grade**: the letter grade you're aiming for
+   - **+/−**: +, Flat, or - if your school uses them. Any just means the letter
    - **Final weight (%)**: how much the final counts toward your semester grade (check your syllabus)
    - **Class type**: Normal, Honors, AP, or Other, for weighted GPA
 2. Read **Required score**: the score you need on the final to end up with your wanted grade.
@@ -77,6 +79,17 @@ Required score = (Wanted cutoff - Grade x (1 - Final weight)) / Final weight
 ```
 
 The final weight is written as a decimal (20% = 0.2).
+
+The wanted cutoff depends on the **+/−** choice. These are the defaults, which can be changed in Settings:
+
+| Letter | Any or - | Flat | + |
+| --- | --- | --- | --- |
+| A | 89.5% | 93% | 97% |
+| B | 79.5% | 83% | 87% |
+| C | 69.5% | 73% | 77% |
+| D | 59.5% | 63% | 67% |
+
+Plus and minus only affect the required score. GPA uses the letter.
 
 Each class turns into grade points using the grading scale in Settings (A = 4, B = 3, and so on by default). It uses the real final semester grade when one is entered, and the current grade otherwise. Semester GPA is the average across classes.
 

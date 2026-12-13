@@ -152,7 +152,7 @@ thead th {
 }
 
 #calcTable {
-  min-width: 820px;
+  min-width: 900px;
 }
 
 #calcTable thead th {
@@ -365,6 +365,10 @@ td input::placeholder {
   text-align: center;
 }
 
+.config-table + .hint {
+  margin-top: 10px;
+}
+
 .config-table td.fixed {
   color: var(--muted);
 }
@@ -397,6 +401,10 @@ td input::placeholder {
 #calcTable td.required.empty {
   color: var(--muted);
   font-weight: 400;
+}
+
+#calcTable select.plusMinus {
+  min-width: 74px;
 }
 
 #calcTable select.type {
