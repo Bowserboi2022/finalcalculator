@@ -469,6 +469,36 @@ td input::placeholder {
   font-size: 0.6rem;
 }
 
+/* ---------- +/- grades (off unless the box is checked) ---------- */
+
+.no-plus-minus .col-plus-minus {
+  display: none;
+}
+
+.no-plus-minus #calcTable {
+  min-width: 820px;
+}
+
+.plus-minus-toggle {
+  float: right;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 32px;
+  margin-top: 12px;
+  color: var(--muted);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.plus-minus-toggle input {
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
 /* ---------- Add / remove classes ---------- */
 
 .btn-add {

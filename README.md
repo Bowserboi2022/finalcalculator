@@ -27,13 +27,14 @@ A browser-based calculator for estimating the score needed on a final exam and c
 1. Add a row for each class and fill in:
    - **Grade (%)**: your grade right now, before the final
    - **Wanted grade**: the letter grade you're aiming for
-   - **+/−**: +, Flat, or - if your school uses them. Any just means the letter
    - **Final weight (%)**: how much the final counts toward your semester grade (check your syllabus)
    - **Class type**: Normal, Honors, AP, or Other, for weighted GPA
 2. Read **Required score**: the score you need on the final to end up with your wanted grade.
 3. After the final, enter your **Real final semester grade** so your GPA uses your actual grade.
 4. For your overall GPA, enter your current GPA and how many semesters it covers in the GPA box.
 5. Adjust the grading scale or class weights in Settings if your school uses different ones.
+
+If your school gives plus and minus grades, check **Use +/− grades** under the class table, then pick +, Flat, or - next to the wanted grade. **Any** just means the letter.
 
 Use the arrow keys to move between boxes, like a spreadsheet. On a dropdown, press Space to open it, or type the first letter of your choice.
 
@@ -80,7 +81,7 @@ Required score = (Wanted cutoff - Grade x (1 - Final weight)) / Final weight
 
 The final weight is written as a decimal (20% = 0.2).
 
-The wanted cutoff depends on the **+/−** choice. These are the defaults, which can be changed in Settings:
+With **Use +/− grades** on, the wanted cutoff depends on the **+/−** choice. These are the defaults, which can be changed in Settings:
 
 | Letter | Any or - | Flat | + |
 | --- | --- | --- | --- |

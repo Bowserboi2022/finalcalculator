@@ -24,6 +24,7 @@ const SAVED_INPUT_IDS = [
   "w-Honors",
   "w-AP",
   "w-Other",
+  "usePlusMinus",
   "curUnweighted",
   "curWeighted",
   "curSemesterCount",
@@ -61,7 +62,7 @@ function createRow() {
         ${LETTERS.map((l) => `<option value="${l}">${l}</option>`).join("")}
       </select>
     </td>
-    <td>
+    <td class="col-plus-minus">
       <select class="plusMinus">
         ${PLUS_MINUS.map((p) => `<option value="${p}">${p}</option>`).join("")}
       </select>
@@ -245,14 +246,15 @@ tbody.addEventListener("keydown", (e) => {
   // Also stops up and down from changing the number or dropdown
   e.preventDefault();
   const tr = cell.closest("tr");
-  const cells = [...tr.querySelectorAll("input, select")];
+  const visibleCells = (row) => [...row.querySelectorAll("input, select")].filter((el) => el.offsetParent !== null);
+  const cells = visibleCells(tr);
   const col = cells.indexOf(cell);
   let next;
   if (e.key === "ArrowLeft") next = cells[col - 1];
   else if (e.key === "ArrowRight") next = cells[col + 1];
   else {
     const row = e.key === "ArrowUp" ? tr.previousElementSibling : tr.nextElementSibling;
-    next = row?.querySelectorAll("input, select")[col];
+    next = row && visibleCells(row)[col];
   }
   if (!next) return;
   next.focus();
@@ -307,7 +309,7 @@ function loadSaved() {
 
 function save() {
   const data = {};
-  for (const id of SAVED_INPUT_IDS) data[id] = $(id).value;
+  for (const id of SAVED_INPUT_IDS) data[id] = $(id).type === "checkbox" ? $(id).checked : $(id).value;
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
   } catch {
@@ -360,7 +362,9 @@ function loadClasses() {
 
 function fillInputs(values) {
   for (const [id, val] of Object.entries(values)) {
-    if ($(id) && val !== undefined && val !== null) $(id).value = val;
+    if (!$(id) || val === undefined || val === null) continue;
+    if ($(id).type === "checkbox") $(id).checked = val === true;
+    else $(id).value = val;
   }
 }
 
@@ -375,6 +379,7 @@ function readConfig() {
   const points = {};
   const flat = {};
   const plus = {};
+  const usePlusMinus = $("usePlusMinus").checked;
   for (const l of LETTERS) {
     min[l] = num(`min-${l}`, DEFAULTS.min[l]);
     points[l] = num(`pts-${l}`, DEFAULTS.points[l]);
@@ -385,7 +390,7 @@ function readConfig() {
   }
   const weights = { Normal: 1 };
   for (const t of Object.keys(DEFAULTS.weights)) weights[t] = num(`w-${t}`, DEFAULTS.weights[t]);
-  return { min, flat, plus, points, weights };
+  return { min, flat, plus, usePlusMinus, points, weights };
 }
 
 // ---------- Calculation ----------
@@ -401,6 +406,7 @@ function getUnweightedPoints(pct, cfg) {
 
 // The lowest percent that earns the wanted grade, such as 97 for an A+
 function wantedCutoff(letter, plusMinus, cfg) {
+  if (!cfg.usePlusMinus) return cfg.min[letter];
   if (plusMinus === "+") return cfg.plus[letter] ?? cfg.min[letter];
   if (plusMinus === "Flat") return cfg.flat[letter] ?? cfg.min[letter];
   return cfg.min[letter];
@@ -418,6 +424,8 @@ function combine(priorGpa, priorSemesterCount, semesterGpa) {
 
 function calculate() {
   const cfg = readConfig();
+  // Hides the +/- column and its settings while they're turned off
+  document.body.classList.toggle("no-plus-minus", !cfg.usePlusMinus);
   let totalUnweighted = 0;
   let totalWeighted = 0;
   let count = 0;
@@ -644,7 +652,7 @@ function buildExport() {
     app: EXPORT_APP,
     version: EXPORT_VERSION,
     exportedAt: new Date().toISOString(),
-    settings: { gradingScale, classTypeWeights },
+    settings: { usePlusMinus: $("usePlusMinus").checked, gradingScale, classTypeWeights },
     currentGpa: {
       unweighted: toNumberOrNull($("curUnweighted").value),
       weighted: toNumberOrNull($("curWeighted").value),
@@ -698,6 +706,7 @@ function parseImport(data) {
       if (plus !== "") values[`plus-${l}`] = plus;
     }
   }
+  values.usePlusMinus = settings.usePlusMinus === true;
   const weights = isObject(settings.classTypeWeights) ? settings.classTypeWeights : {};
   for (const t of Object.keys(DEFAULTS.weights)) {
     const w = toInputValue(weights[t]);
