@@ -12,7 +12,9 @@ A browser-based calculator for estimating the score needed on a final exam and c
 - Combine the current semester with prior semesters to estimate a new GPA
 - Support Normal, Honors, AP, and custom-weighted Other classes
 - Customize letter-grade cutoffs and grade points
+- Paste a copied PowerSchool or Schoology page to fill in class names, current grades, class types, and (from Schoology, experimental) final weights
 - Drag classes to reorder them
+- Clear just the grades or every class at once
 - Save data locally in the browser
 - Import and export class, GPA, and settings data as JSON
 - Built-in Help with a worked example
@@ -31,6 +33,29 @@ A browser-based calculator for estimating the score needed on a final exam and c
 5. Adjust the grading scale or class weights in Settings if your school uses different ones.
 
 Your work saves automatically. Blank fields are left out of the math.
+
+### Paste from PowerSchool or Schoology
+
+1. On a computer, open the page with your grades:
+   - **PowerSchool:** open **Grades and Attendance**.
+   - **Schoology (experimental):** open **Grades > Grade Report**, click **Download Student Report**, then select the grading period and the classes you want to include.
+2. Select the whole page and copy it.
+3. Click **Paste grades** under the class table, choose PowerSchool or Schoology, and paste into the box.
+4. Uncheck any classes you don't want, then click **Add to my classes**. If **Next** appears, click it to fill in missing grades or final weights first.
+
+Classes already in the table are matched by name and only have their grade updated, plus the final weight if it was blank. Wanted grades still need to be picked by hand.
+
+- **PowerSchool** pages don't include final weights. If several terms have grades, the last one listed is used.
+- **Schoology** final weights are filled in only when a single final is left to grade and the category weights add up to 100%. Schoology may round grades to a whole number, which can shift the required score by a few points.
+
+This was built around one school's layout for each site, so other schools' pages may not be read correctly. This project is not affiliated with or endorsed by PowerSchool or Schoology.
+
+### Starting a new term
+
+- **Clear grades** empties the Grade and Real final semester grade columns. Class names, wanted grades, weights, and types stay.
+- **Clear all** removes every class. Your current GPA and settings stay.
+
+Both ask first, because they can't be undone. **Export** a backup beforehand if you might want the old grades.
 
 ### Understanding your required score
 
@@ -73,6 +98,8 @@ So with the defaults an A in an Honors class counts as 4.75. A class earning an 
 
 Classes, GPA values, and settings are saved in the browser with `localStorage`. They are never sent to a server, so they don't follow you to another browser or device.
 
+Text pasted from PowerSchool or Schoology is read in the browser and cleared from the box right away. Only the names, grades, types, and final weights of the classes you choose to add are saved.
+
 Use **Export** to download a JSON backup and **Import** to restore it, on the same device or another one. Use **Delete saved data** to remove everything the calculator stored in this browser.
 
 The site shows ads from Google AdSense, which may use cookies. See the [privacy policy](https://my-grades.net/privacy.html) for details.
@@ -107,6 +134,8 @@ Python's local server doesn't use `404.html` for missing pages. To test that, ru
 - `worker.js` - Serves `index.md` when a client asks for Markdown
 - `ads.txt` - AdSense authorized seller declaration
 - `favicon.png` - Site icon
+- `CHANGELOG.md` - What changed, newest first
+- `example.png` - Filled-in class table shown in Help
 - `wrangler.jsonc` - Cloudflare Workers config, including the setting that serves `404.html`
 - `_redirects` - Addresses that forward somewhere else, such as `/calculator` to the home page
 - `.assetsignore` - Files Cloudflare leaves out of the published site
@@ -115,4 +144,4 @@ Python's local server doesn't use `404.html` for missing pages. To test that, ru
 
 Original site by Noah Bandstra.
 
-For suggestions or feedback, contact [support@my-grades.net](mailto:support@my-grades.net).
+For suggestions or feedback, contact [support@my-grades.net](mailto:support@my-grades.net) or find us on Instagram at [@thebestgradecalculator](https://www.instagram.com/thebestgradecalculator/).

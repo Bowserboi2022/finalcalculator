@@ -16,8 +16,8 @@
       <p>See what you need on your final, and what your GPA will be.</p>
     </div>
     <div class="file-actions">
-      <button type="button" class="btn" id="helpBtn" aria-haspopup="dialog" aria-controls="helpDialog">Help</button>
       <span class="status" id="fileStatus" role="status" aria-live="polite"></span>
+      <button type="button" class="btn" id="helpBtn" aria-haspopup="dialog" aria-controls="helpDialog">Help</button>
       <button type="button" class="btn" id="importBtn" title="Load classes and settings from a file">
         <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 10V2M4.5 5.5L8 2l3.5 3.5M2.5 10.5v2a1 1 0 001 1h9a1 1 0 001-1v-2" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
         Import
@@ -69,6 +69,9 @@
         </table>
       </div>
       <button type="button" class="btn btn-add" id="addClass">+ Add class</button>
+      <button type="button" class="btn btn-add" id="pasteBtn" aria-haspopup="dialog" aria-controls="pasteDialog" title="Fill in your classes from PowerSchool or Schoology">Paste grades</button>
+      <button type="button" class="btn btn-clear" id="clearGrades" title="Clear the grades for every class. Names, weights and types stay.">Clear grades</button>
+      <button type="button" class="btn btn-clear" id="clearAll" title="Remove every class. Your GPA info and settings stay.">Clear all</button>
     </section>
 
     <!-- GPA results -->
@@ -186,7 +189,7 @@
     <button type="button" class="btn" id="clearData">Delete saved data</button>
   </footer>
 
-  <p class="contact-note">For any suggestions, email <a href="mailto:support@my-grades.net">support@my-grades.net</a></p>
+  <p class="contact-note">For any suggestions, email <a href="mailto:support@my-grades.net">support@my-grades.net</a> or find us on Instagram <a href="https://www.instagram.com/thebestgradecalculator/" target="_blank" rel="noopener">@thebestgradecalculator</a></p>
   <p class="contact-note repo-note"><a href="https://github.com/Bowserboi2022/finalcalculator" target="_blank" rel="noopener">Project Repository</a></p>
   <p class="credit">Original Site By Noah Bandstra</p>
 
@@ -214,6 +217,11 @@
           <li>After the final, enter your <strong>Real final semester grade</strong> so your GPA uses your actual grade.</li>
           <li>For your overall GPA, enter your current GPA and how many semesters it covers in the GPA box.</li>
         </ol>
+        <figure class="help-figure">
+          <img src="example.png" width="1155" height="672" loading="lazy" alt="The class table filled in with seven classes, showing each one's grade, wanted grade, final weight, required score and class type." />
+          <figcaption>What it looks like filled in. The &minus;5.00% means that A is already locked in.</figcaption>
+        </figure>
+        <p>School uses PowerSchool or Schoology? <strong>Paste grades</strong> fills in your class names and current grades for you. With Schoology (experimental), it can often fill in final weights too.</p>
         <p>Your work saves automatically. Leave a field blank and it&rsquo;s left out of the math.</p>
       </details>
 
@@ -256,8 +264,11 @@
         <p>Your classes, GPA and settings are saved in this browser on this device. They&rsquo;re never sent to us or anyone else, so they won&rsquo;t follow you to another browser or device.</p>
         <ul>
           <li><strong>Export</strong> downloads a backup file. <strong>Import</strong> loads it back, on this device or another one.</li>
-          <li><strong>Delete saved data</strong>, at the bottom of the page, erases everything stored here.</li>
+          <li><strong>Clear grades</strong> empties the grades for every class but keeps the names, wanted grades, weights and types. Handy for a new term.</li>
+          <li><strong>Clear all</strong> removes every class. Your current GPA and settings stay.</li>
+          <li><strong>Delete saved data</strong>, at the bottom of the page, erases everything stored here, including your GPA and settings.</li>
         </ul>
+        <p>None of these can be undone, so export a backup first if you might want your grades later.</p>
         <p>This site shows ads from Google, which may use cookies. See the <a href="privacy.html">privacy policy</a> for details.</p>
       </details>
 
@@ -266,6 +277,78 @@
         <p>Found a bug or have an idea? Email <a href="mailto:support@my-grades.net">support@my-grades.net</a>.</p>
         <p>This calculator is open source: <a href="https://github.com/Bowserboi2022/finalcalculator" target="_blank" rel="noopener">view it on GitHub</a>. Original site by Noah Bandstra.</p>
       </details>
+    </div>
+  </dialog>
+
+  <dialog class="help-dialog paste-dialog" id="pasteDialog" aria-labelledby="pasteTitle">
+    <div class="help-dialog-header">
+      <h2 id="pasteTitle">Paste your grades</h2>
+      <button type="button" class="help-close" id="closePaste" aria-label="Close">
+        <span aria-hidden="true">&times;</span>
+      </button>
+    </div>
+    <div class="paste-content">
+      <div id="pasteStep">
+        <fieldset class="paste-switch">
+          <legend class="visually-hidden">Where are your grades?</legend>
+          <label><input type="radio" name="pasteSource" value="powerschool" checked /><span>PowerSchool</span></label>
+          <label><input type="radio" name="pasteSource" value="schoology" /><span>Schoology <small>Experimental</small></span></label>
+        </fieldset>
+        <ol>
+          <li data-source="powerschool">On a computer, open <strong>Grades and Attendance</strong> in PowerSchool.</li>
+          <li data-source="schoology" hidden>On a computer, open <strong>Grades &gt; Grade Report</strong> in Schoology.</li>
+          <li data-source="schoology" hidden>Click <strong>Download Student Report</strong>, select the grading period, and then the classes you want to include.</li>
+          <li>Select the whole page (Ctrl+A, or &#8984;A on a Mac) and copy it (Ctrl+C or &#8984;C).</li>
+          <li>Click in the box below and paste (Ctrl+V or &#8984;V).</li>
+        </ol>
+        <textarea id="pasteText" rows="4" spellcheck="false" autocomplete="off" placeholder="Paste here" aria-label="Copied grades page"></textarea>
+        <p class="hint">This happens in your browser. Only the class names, grades, class types and final weights you add are kept. Your name, student ID and everything else you paste is thrown away.</p>
+        <p class="paste-message" id="pasteMessage" role="status" aria-live="polite"></p>
+        <div id="pastePreview" hidden>
+          <p class="hint paste-note">Classes already in your table just get their grade updated, plus the final weight if it was blank.
+            <span data-source="powerschool">You&rsquo;ll still need to enter each final&rsquo;s weight and your wanted grade.</span>
+            <span data-source="schoology" hidden>Schoology may round grades to a whole number, so type in the exact one if you know it. Check the final weights too, then pick your wanted grades.</span>
+          </p>
+          <div class="table-scroll">
+            <table class="paste-table">
+              <thead>
+                <tr>
+                  <th class="col-check"><span class="visually-hidden">Add</span></th>
+                  <th class="col-class">Class</th>
+                  <th>Grade (%)</th>
+                  <th>Final weight (%)</th>
+                </tr>
+              </thead>
+              <tbody id="pasteList"></tbody>
+            </table>
+          </div>
+          <div class="paste-actions">
+            <button type="button" class="btn btn-add" id="applyPaste">Add to my classes</button>
+            <button type="button" class="btn btn-add" id="nextPaste" hidden>Next</button>
+          </div>
+        </div>
+      </div>
+      <!-- Step 2: fill in grades and final weights the paste didn't have -->
+      <div id="fillStep" hidden>
+        <p class="hint fill-hint">These classes are missing a grade or final weight. Fill in what you know. Anything left blank stays blank in your table.</p>
+        <div class="table-scroll">
+          <table class="paste-table">
+            <thead>
+              <tr>
+                <th class="col-class">Class</th>
+                <th>Grade (%)</th>
+                <th>Final weight (%)</th>
+              </tr>
+            </thead>
+            <tbody id="fillRows"></tbody>
+          </table>
+        </div>
+        <div class="paste-actions">
+          <button type="button" class="btn" id="backPaste">Back</button>
+          <button type="button" class="btn btn-add" id="finishPaste">Add to my classes</button>
+        </div>
+      </div>
+      <p class="hint paste-legal">Not affiliated with or endorsed by PowerSchool or Schoology.</p>
     </div>
   </dialog>
 

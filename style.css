@@ -475,6 +475,31 @@ td input::placeholder {
   border-color: #94aadf;
 }
 
+.btn-clear {
+  margin-top: 12px;
+}
+
+/* Buttons sit on the right. The space between them in the HTML gives the same gap
+   as between "+ Add class" and "Paste grades" on the main screen. */
+.paste-actions {
+  margin-top: 12px;
+  text-align: right;
+}
+
+.paste-actions .btn {
+  margin-top: 0;
+}
+
+#applyPaste:disabled,
+#applyPaste:disabled:hover,
+.btn-clear:disabled,
+.btn-clear:disabled:hover {
+  color: var(--muted);
+  border-color: var(--border);
+  background: #f3f4f6;
+  cursor: not-allowed;
+}
+
 #calcTable .col-remove {
   width: 44px;
   padding-left: 0;
@@ -854,6 +879,24 @@ a.btn {
   color: var(--accent);
 }
 
+.help-figure {
+  margin: 0;
+}
+
+.help-figure img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.help-figure figcaption {
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
 .help-example {
   padding: 12px 14px;
   border-left: 3px solid var(--gold);
@@ -973,4 +1016,191 @@ a.btn {
 
 .not-found .btn-primary:hover {
   background: #002680;
+}
+
+/* ---------- Paste from PowerSchool ---------- */
+
+.paste-dialog {
+  width: min(620px, calc(100vw - 32px));
+}
+
+.paste-content {
+  padding: 4px 22px 20px;
+}
+
+.paste-content ol {
+  padding-left: 22px;
+}
+
+.paste-content li + li {
+  margin-top: 5px;
+}
+
+.paste-content textarea {
+  display: block;
+  width: 100%;
+  margin-bottom: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--head-bg);
+  color: var(--text);
+  font: inherit;
+  font-size: 16px;
+  resize: vertical;
+}
+
+.paste-content textarea:focus-visible {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(0, 51, 160, 0.15);
+}
+
+.paste-switch {
+  display: flex;
+  gap: 4px;
+  margin: 14px 0 4px;
+  padding: 4px;
+  border: none;
+  border-radius: 10px;
+  background: var(--accent-soft);
+}
+
+.paste-switch label {
+  position: relative;
+  flex: 1;
+  cursor: pointer;
+}
+
+/* The radio buttons are invisible but still work with the keyboard and screen readers */
+.paste-switch input {
+  position: absolute;
+  opacity: 0;
+}
+
+.paste-switch span {
+  display: block;
+  padding: 8px 12px;
+  border-radius: 7px;
+  color: var(--accent);
+  font-weight: 600;
+  text-align: center;
+}
+
+.paste-switch small {
+  margin-left: 4px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: #fdf1c7;
+  color: #7a5a00;
+  font-size: 11px;
+}
+
+.paste-switch input:checked + span {
+  background: var(--accent);
+  color: #fff;
+}
+
+.paste-switch input:focus-visible + span {
+  box-shadow: 0 0 0 3px rgba(0, 51, 160, 0.3);
+}
+
+.paste-message {
+  margin: 14px 0 8px;
+  font-weight: 600;
+}
+
+.paste-message:empty {
+  display: none;
+}
+
+.paste-legal {
+  margin-top: 16px;
+  font-size: 11.5px;
+}
+
+/* ---------- Paste tables (both steps) ---------- */
+
+.paste-note,
+.fill-hint {
+  margin: 8px 0 14px;
+}
+
+.paste-table th.col-class {
+  text-align: left;
+}
+
+/* Grade and Final weight headers end where the numbers below them end */
+.paste-table th:not(.col-class):not(.col-check) {
+  width: 150px;
+  text-align: right;
+}
+
+#fillStep .paste-table th:not(.col-class) {
+  padding-right: 21px; /* matches the numbers inside the boxes */
+}
+
+/* Class name and its Honors/AP tag. The gap only shows when they share a line,
+   so a tag that wraps under a long name starts flush left. */
+.paste-class {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 8px;
+  row-gap: 4px;
+}
+
+.paste-class .tag {
+  margin-right: 0;
+}
+
+.paste-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.paste-table tbody tr:hover td {
+  background: #f6f8fd;
+}
+
+/* Step 1: a checkbox column, and the whole row toggles it */
+.paste-table .col-check {
+  width: 32px;
+  padding-right: 0;
+  text-align: center;
+}
+
+.paste-table td input[type="checkbox"] {
+  width: 16px;
+  min-width: 0;
+  height: 16px;
+  margin: 0;
+  padding: 0;
+  vertical-align: middle;
+  accent-color: var(--accent);
+  box-shadow: none;
+  cursor: pointer;
+}
+
+.paste-table td input[type="checkbox"]:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+#pasteList tr {
+  cursor: pointer;
+}
+
+#pasteList td {
+  padding-top: 9px;
+  padding-bottom: 9px;
+}
+
+/* "No grade yet", "Not clear" and "—" */
+.paste-missing {
+  color: var(--muted);
+}
+
+/* Step 2: a value that came from the paste, shown instead of a box */
+#fillRows td.num {
+  padding-right: 21px; /* lines up with the numbers typed in the boxes */
 }

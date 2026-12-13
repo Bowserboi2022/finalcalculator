@@ -354,8 +354,14 @@ function calculate() {
   let totalUnweighted = 0;
   let totalWeighted = 0;
   let count = 0;
+  let anyGrades = false;
+  let anyClasses = false;
 
   for (const tr of tbody.querySelectorAll("tr")) {
+    const row = readRow(tr);
+    if (row.grade !== "" || row.realFinal !== "") anyGrades = true;
+    if (!isRowEmpty(row)) anyClasses = true;
+
     const gradeVal = tr.querySelector(".grade").value;
     const wanted = tr.querySelector(".wanted").value;
     const weightVal = tr.querySelector(".weight").value;
@@ -394,6 +400,10 @@ function calculate() {
       delete tr.dataset.weighted;
     }
   }
+
+  // Gray out the clear buttons when there's nothing for them to clear
+  $("clearGrades").disabled = !anyGrades;
+  $("clearAll").disabled = !anyClasses;
 
   $("semUnweighted").textContent = count ? fmt(totalUnweighted / count) : "—";
   $("semWeighted").textContent = count ? fmt(totalWeighted / count) : "—";
@@ -443,6 +453,40 @@ tbody.addEventListener("click", (e) => {
   saveClasses();
   calculate();
   $("addClass").focus();
+});
+
+// Clears both grade columns but keeps names, wanted grades, weights and types
+$("clearGrades").addEventListener("click", () => {
+  const graded = [...tbody.querySelectorAll("tr")].filter((tr) => {
+    const row = readRow(tr);
+    return row.grade !== "" || row.realFinal !== "";
+  });
+  if (!graded.length) {
+    showStatus("No grades to clear.");
+    return;
+  }
+  const n = graded.length;
+  if (!confirm(`Clear the grades for ${n} ${n === 1 ? "class" : "classes"}?\n\nClass names, wanted grades, final weights and class types will stay.`)) return;
+  for (const tr of graded) fillRow(tr, { grade: "", realFinal: "" });
+  saveClasses();
+  calculate();
+  showStatus("Grades cleared.");
+});
+
+// Removes every class and starts over with blank rows; GPA info and settings stay
+$("clearAll").addEventListener("click", () => {
+  const n = [...tbody.querySelectorAll("tr")].filter((tr) => !isRowEmpty(readRow(tr))).length;
+  if (!n) {
+    showStatus("No classes to clear.");
+    return;
+  }
+  if (!confirm(`Remove ${n === 1 ? "your class" : `all ${n} classes`} and everything entered for ${n === 1 ? "it" : "them"}?\n\nYour current GPA and settings will stay.`)) return;
+  tbody.replaceChildren();
+  for (let i = 0; i < START_ROWS; i++) addRow();
+  renumberRows();
+  saveClasses();
+  calculate();
+  showStatus("Classes cleared.");
 });
 
 $("clearData").addEventListener("click", () => {
@@ -670,4 +714,331 @@ $("importFile").addEventListener("change", (e) => {
   const file = e.target.files[0];
   e.target.value = ""; // let the same file be picked again later
   if (file) importFile(file);
+});
+
+// ---------- Paste from PowerSchool or Schoology ----------
+
+const guessClassType = (name) =>
+  /\bAP\b/.test(name) ? "AP" : /\b(honors|hon|hnrs)\b/i.test(name) ? "Honors" : "Normal";
+
+// Reads the text copied from PowerSchool's "Grades and Attendance" page.
+// Each class starts with its period, like "3(A)" or "6-7(A)", then tab-separated attendance
+// and the course name. Teacher and room follow, then a letter grade with its percent below it.
+// Returns [{ name, grade, type }], with grade "" when none is posted.
+function parsePowerSchool(text) {
+  const blocks = [];
+  for (const line of text.replace(/ /g, " ").split(/\r\n|\r|\n/)) {
+    if (/^\s*[\w,-]+\([^()\t]*\)\s*\t/.test(line)) blocks.push([line]);
+    else if (/^\s*Attendance Totals/i.test(line)) break;
+    else if (blocks.length) blocks[blocks.length - 1].push(line);
+  }
+
+  // The same class is often listed once per semester, so keep one entry for each name
+  const found = new Map();
+  for (const [first, ...rest] of blocks) {
+    const course = first.split("\t").map((c) => c.trim()).filter(Boolean).pop();
+    const name = course
+      .replace(/\s+Email\s.*$/, "")
+      .replace(/^Lunch_/i, "") // "Lunch_AP Physics" is a class that shares a period with lunch
+      .slice(0, 200);
+    if (!/[A-Za-z]{2}/.test(name)) continue;
+
+    // With several terms posted, the last one is the most recent
+    const grades = [...rest.join("\n").matchAll(/(?:^|[\n\t]) *[A-F][+-]? *\n *(\d{1,3}(?:\.\d+)?)%?(?=\s|$)/g)];
+    const grade = grades.length ? grades[grades.length - 1][1] : "";
+    const type = guessClassType(name);
+
+    const key = name.toLowerCase();
+    if (grade !== "" || !found.has(key)) found.set(key, { name, grade, type });
+  }
+  return [...found.values()];
+}
+
+// Reads the text copied from Schoology's printable grade report. Each class looks like:
+//   Course name : Section        (the line before "Grades")
+//   Grades
+//   Semester 1 (80%)             a category and its weight
+//   B+ (87%)                     its grade, or "-" if there isn't one yet
+//   Semester 1 Final (20%)
+//   -
+//   Course Grade
+//   B+ (87%)
+// Returns [{ name, grade, type, weight }], with weight "" when it isn't clear what the final is worth.
+function parseSchoology(text) {
+  const lines = text.replace(/\u00a0/g, " ").split(/\r\n|\r|\n/).map((l) => l.trim()).filter(Boolean);
+  const VALUE = /^(?:-|[A-F][+-]?|(?:[A-F][+-]? *\( *)?(\d{1,3}(?:\.\d+)?) *%(?: *\))?)$/; // "-", "A", "95%" or "A (95%)"
+  const CATEGORY = /^(.*?) *\((\d{1,3}(?:\.\d+)?)%\)$/; // "Semester 1 Final (20%)"; the name can be missing
+  const starts = lines.flatMap((l, i) => (i > 0 && l === "Grades" ? [i] : []));
+
+  const found = new Map();
+  starts.forEach((start, n) => {
+    const name = lines[start - 1].split(" : ")[0].trim().slice(0, 200);
+    if (!/[A-Za-z]{2}/.test(name)) return;
+    const body = lines.slice(start + 1, n + 1 < starts.length ? starts[n + 1] - 1 : lines.length);
+
+    let grade = "";
+    const categories = [];
+    for (let i = 0; i < body.length; i++) {
+      const isCourseGrade = /^Course Grade\b/i.test(body[i]);
+      const category = !isCourseGrade && !VALUE.test(body[i]) && body[i].match(CATEGORY);
+      if (!isCourseGrade && !category) continue;
+      const value = body[i + 1]?.match(VALUE);
+      if (value) i++;
+      if (isCourseGrade) grade = value?.[1] ?? "";
+      else categories.push({ name: category[1], weight: Number(category[2]), graded: Boolean(value) && value[0] !== "-" });
+    }
+
+    // Only trust the weight when one final is all that's left and everything adds up to 100%
+    const left = categories.filter((c) => !c.graded && c.weight > 0);
+    const total = categories.reduce((sum, c) => sum + c.weight, 0);
+    const isFinal = left.length === 1 && (left[0].name === "" || /final|exam/i.test(left[0].name));
+    const weight = isFinal && left[0].weight < 100 && Math.abs(total - 100) < 0.1 ? String(left[0].weight) : "";
+
+    const key = name.toLowerCase();
+    if (grade !== "" || !found.has(key)) found.set(key, { name, grade, type: guessClassType(name), weight });
+  });
+  return [...found.values()];
+}
+
+const PASTE_PARSERS = { powerschool: parsePowerSchool, schoology: parseSchoology };
+
+// Update classes that are already in the table (matched by name) and add the rest
+function applyPastedClasses(classes) {
+  const rows = [...tbody.querySelectorAll("tr")];
+  const byName = new Map(rows.map((tr) => [readRow(tr).name.trim().toLowerCase(), tr]));
+  for (const c of classes) {
+    const existing = byName.get(c.name.toLowerCase());
+    if (!existing) addRow({ ...EMPTY_ROW, ...c });
+    else {
+      if (c.grade !== "") fillRow(existing, { grade: c.grade });
+      // Don't replace a weight that was typed in by hand
+      if (c.weight && readRow(existing).weight === "") fillRow(existing, { weight: c.weight });
+    }
+  }
+  for (const tr of rows) if (isRowEmpty(readRow(tr))) tr.remove();
+  renumberRows();
+  saveClasses();
+  calculate();
+}
+
+let pastedClasses = [];
+let typedValues = new Map(); // pasted class -> grade or final weight typed in step 2
+
+const pasteSource = () => document.querySelector('input[name="pasteSource"]:checked').value;
+
+function setPasteSource(source) {
+  document.querySelector(`input[name="pasteSource"][value="${source}"]`).checked = true;
+  document.querySelectorAll("#pasteDialog [data-source]").forEach((el) => {
+    el.hidden = el.dataset.source !== source;
+  });
+}
+
+function resetPaste() {
+  pastedClasses = [];
+  typedValues = new Map();
+  $("pasteText").value = "";
+  $("pasteMessage").textContent = "";
+  $("pasteList").replaceChildren();
+  $("pastePreview").hidden = true;
+  $("fillRows").replaceChildren();
+  showFillStep(false);
+}
+
+const checkedPastedClasses = () =>
+  pastedClasses.filter((_, i) => $("pasteList").querySelectorAll("input")[i].checked);
+
+// The pasted value, or the one already in the table for that class
+function knownValue(c, field) {
+  if (c[field]) return c[field];
+  const rows = [...tbody.querySelectorAll("tr")].map(readRow);
+  return rows.findLast((row) => row.name.trim().toLowerCase() === c.name.toLowerCase())?.[field] ?? "";
+}
+
+// No grade yet, or (from Schoology) a final weight that wasn't clear.
+// Values already in the table don't need to be asked for again.
+const isMissingInfo = (c) =>
+  knownValue(c, "grade") === "" || (c.weight === "" && knownValue(c, "weight") === "");
+
+// "Next" shows when a checked class is missing info.
+// Then "Add to my classes" sits just left of it, without its blue highlight.
+function updatePasteButtons() {
+  const checked = checkedPastedClasses();
+  const needsMore = checked.some(isMissingInfo);
+  $("applyPaste").disabled = checked.length === 0;
+  $("applyPaste").classList.toggle("btn-add", !needsMore);
+  $("nextPaste").hidden = !needsMore;
+}
+
+// The class name, with an Honors/AP/Other tag (used by both paste tables)
+function classNameCell(c) {
+  const td = document.createElement("td");
+  const wrap = document.createElement("div");
+  wrap.className = "paste-class";
+  const name = document.createElement("span");
+  name.textContent = c.name;
+  wrap.append(name);
+  if (c.type !== "Normal") {
+    const tag = document.createElement("span");
+    tag.className = "tag";
+    tag.textContent = c.type;
+    wrap.append(tag);
+  }
+  td.append(wrap);
+  return td;
+}
+
+// A percent, or grayed-out text when there isn't one
+function valueCell(value, missingText) {
+  const td = document.createElement("td");
+  td.className = "num";
+  if (value) td.textContent = `${value}%`;
+  else {
+    const span = document.createElement("span");
+    span.className = "paste-missing";
+    span.textContent = missingText;
+    td.append(span);
+  }
+  return td;
+}
+
+function showPastePreview() {
+  $("pasteList").replaceChildren(
+    ...pastedClasses.map((c) => {
+      const tr = document.createElement("tr");
+      const check = document.createElement("td");
+      check.className = "col-check";
+      const box = document.createElement("input");
+      box.type = "checkbox";
+      box.checked = c.grade !== "";
+      box.setAttribute("aria-label", `Add ${c.name}`);
+      check.append(box);
+      // PowerSchool pages never have final weights, so there's nothing to call unclear
+      const weightMissing = c.weight === undefined ? "—" : "Not clear";
+      tr.append(check, classNameCell(c), valueCell(c.grade, "No grade yet"), valueCell(c.weight, weightMissing));
+      return tr;
+    })
+  );
+  $("pastePreview").hidden = false;
+  updatePasteButtons();
+}
+
+// Clicking anywhere on a row checks or unchecks it
+$("pasteList").addEventListener("click", (e) => {
+  const tr = e.target.closest("tr");
+  if (!tr || e.target.matches("input")) return;
+  const box = tr.querySelector("input");
+  box.checked = !box.checked;
+  box.dispatchEvent(new Event("change", { bubbles: true }));
+});
+
+$("pasteBtn").addEventListener("click", () => {
+  resetPaste();
+  $("pasteDialog").showModal();
+  $("pasteText").focus();
+});
+$("pasteText").addEventListener("input", () => {
+  const text = $("pasteText").value;
+  let classes = PASTE_PARSERS[pasteSource()](text);
+  if (!classes.length) {
+    // The switch may be on the wrong site, so try the other one
+    const other = Object.keys(PASTE_PARSERS).find((s) => s !== pasteSource());
+    classes = PASTE_PARSERS[other](text);
+    if (classes.length) setPasteSource(other);
+  }
+  resetPaste(); // the pasted page has personal info in it, so don't leave it in the box
+  if (classes.length) {
+    pastedClasses = classes;
+    $("pasteMessage").textContent = `Found ${classes.length} ${classes.length === 1 ? "class" : "classes"}. Uncheck any you don't want.`;
+    showPastePreview();
+    // A long list can push the buttons out of view, so jump to the bottom
+    $("pasteDialog").scrollTop = $("pasteDialog").scrollHeight;
+  } else if (text.trim()) {
+    $("pasteMessage").textContent =
+      pasteSource() === "schoology"
+        ? "Couldn't find any classes in that. Make sure you copied the whole grade report."
+        : "Couldn't find any classes in that. Make sure you copied the whole Grades and Attendance page.";
+  }
+});
+document.querySelectorAll('input[name="pasteSource"]').forEach((radio) => {
+  radio.addEventListener("change", () => {
+    resetPaste();
+    setPasteSource(radio.value);
+  });
+});
+$("pasteList").addEventListener("change", updatePasteButtons);
+function addPastedClasses() {
+  const classes = checkedPastedClasses().map((c) => ({ ...c, ...typedValues.get(c) }));
+  applyPastedClasses(classes);
+  $("pasteDialog").close();
+  showStatus(`Added or updated ${classes.length} ${classes.length === 1 ? "class" : "classes"}.`);
+}
+$("applyPaste").addEventListener("click", addPastedClasses);
+
+// ---------- Step 2: fill in what's missing ----------
+
+let fillClasses = []; // the checked classes listed in step 2, in order
+
+// Switches the paste window between the paste step and the fill-in step
+function showFillStep(show) {
+  $("pasteStep").hidden = show;
+  $("fillStep").hidden = !show;
+  $("pasteTitle").textContent = show ? "Fill in what’s missing" : "Paste your grades";
+}
+
+// A cell with the known value, or a box to type it in if there isn't one
+function fillCell(c, index, field, label) {
+  const td = document.createElement("td");
+  const known = knownValue(c, field);
+  if (known) {
+    td.className = "num";
+    td.textContent = `${known}%`;
+    return td;
+  }
+  const input = document.createElement("input");
+  input.type = "number";
+  input.inputMode = "decimal";
+  input.step = "0.01";
+  input.dataset.index = index;
+  input.dataset.field = field;
+  input.value = typedValues.get(c)?.[field] ?? "";
+  input.setAttribute("aria-label", `${c.name} ${label}`);
+  td.append(input);
+  return td;
+}
+
+$("nextPaste").addEventListener("click", () => {
+  fillClasses = checkedPastedClasses().filter(isMissingInfo);
+  $("fillRows").replaceChildren(
+    ...fillClasses.map((c, i) => {
+      const tr = document.createElement("tr");
+      tr.append(classNameCell(c), fillCell(c, i, "grade", "grade"), fillCell(c, i, "weight", "final weight"));
+      return tr;
+    })
+  );
+  showFillStep(true);
+  $("pasteDialog").scrollTop = 0;
+  $("fillRows").querySelector("input")?.focus();
+});
+
+$("backPaste").addEventListener("click", () => {
+  showFillStep(false);
+  $("pasteDialog").scrollTop = $("pasteDialog").scrollHeight;
+  $("nextPaste").focus();
+});
+
+// Remember what's typed, so it's still there after going Back
+$("fillRows").addEventListener("input", (e) => {
+  const { index, field } = e.target.dataset;
+  const c = fillClasses[index];
+  const typed = { ...typedValues.get(c) };
+  if (e.target.value === "") delete typed[field]; // blank, or not a number
+  else typed[field] = e.target.value;
+  typedValues.set(c, typed);
+});
+
+$("finishPaste").addEventListener("click", addPastedClasses);
+$("closePaste").addEventListener("click", () => $("pasteDialog").close());
+$("pasteDialog").addEventListener("close", resetPaste);
+$("pasteDialog").addEventListener("click", (e) => {
+  if (e.target === e.currentTarget) e.currentTarget.close();
 });

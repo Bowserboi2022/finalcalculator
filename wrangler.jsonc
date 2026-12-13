@@ -1,6 +1,8 @@
 {
   // Cloudflare Workers config. "name" must match the Worker in the Cloudflare dashboard.
   "name": "finalcalculator",
+  // Needed for Cloudflare to build previews of branches other than main; empty is fine
+  "previews": {},
   "compatibility_date": "2026-01-01",
   "main": "worker.js",
   "assets": {
