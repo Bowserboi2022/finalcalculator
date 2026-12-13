@@ -2,6 +2,15 @@
 
 Notable changes to the Final Score & GPA Calculator, newest first.
 
+## 2026-12-13 (later that day)
+
+### Added
+- The arrow keys move between boxes in the class table, like a spreadsheet. They no longer change the number or dropdown you're on.
+- When your table already has classes, a dropdown under each pasted class shows which one it will update, and lets you change it.
+
+### Fixed
+- Pasting no longer adds a second copy of a class whose name is slightly different, such as "AP Bio" and "AP Biology".
+
 ## 2026-12-13
 
 ### Added

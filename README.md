@@ -14,6 +14,7 @@ A browser-based calculator for estimating the score needed on a final exam and c
 - Customize letter-grade cutoffs and grade points
 - Paste a copied PowerSchool or Schoology page to fill in class names, current grades, class types, and (from Schoology, experimental) final weights
 - Drag classes to reorder them
+- Move between boxes with the arrow keys
 - Clear just the grades or every class at once
 - Save data locally in the browser
 - Import and export class, GPA, and settings data as JSON
@@ -32,6 +33,8 @@ A browser-based calculator for estimating the score needed on a final exam and c
 4. For your overall GPA, enter your current GPA and how many semesters it covers in the GPA box.
 5. Adjust the grading scale or class weights in Settings if your school uses different ones.
 
+Use the arrow keys to move between boxes, like a spreadsheet. On a dropdown, press Space to open it, or type the first letter of your choice.
+
 Your work saves automatically. Blank fields are left out of the math.
 
 ### Paste from PowerSchool or Schoology
@@ -43,7 +46,7 @@ Your work saves automatically. Blank fields are left out of the math.
 3. Click **Paste grades** under the class table, choose PowerSchool or Schoology, and paste into the box.
 4. Uncheck any classes you don't want, then click **Add to my classes**. If **Next** appears, click it to fill in missing grades or final weights first.
 
-Classes already in the table are matched by name and only have their grade updated, plus the final weight if it was blank. Wanted grades still need to be picked by hand.
+Classes already in the table are matched by name ("AP Bio" matches "AP Biology") and only have their grade updated, plus the final weight if it was blank. If one is matched wrong, or your class has no name, pick where it goes in the dropdown under its name. Wanted grades still need to be picked by hand.
 
 - **PowerSchool** pages don't include final weights. If several terms have grades, the last one listed is used.
 - **Schoology** final weights are filled in only when a single final is left to grade and the category weights add up to 100%. Schoology may round grades to a whole number, which can shift the required score by a few points.

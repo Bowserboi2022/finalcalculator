@@ -1162,6 +1162,22 @@ a.btn {
   background: #f6f8fd;
 }
 
+.paste-table td .paste-target {
+  height: 28px;
+  margin-top: 6px;
+  padding-left: 8px;
+  max-width: 240px;
+  font-size: 12.5px;
+  text-overflow: ellipsis;
+}
+
+/* On phones, give the class names and dropdowns more of the width */
+@media (max-width: 560px) {
+  #pasteStep .paste-table th:not(.col-class):not(.col-check) {
+    width: 84px;
+  }
+}
+
 /* Step 1: a checkbox column, and the whole row toggles it */
 .paste-table .col-check {
   width: 32px;

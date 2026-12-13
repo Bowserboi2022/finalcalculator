@@ -209,6 +209,45 @@ tbody.addEventListener("keydown", (e) => {
   finishReorder(tr, start);
 });
 
+// ---------- Arrow keys move between cells, like a spreadsheet ----------
+
+// True while a dropdown's list is open (older browsers don't know :open)
+function isListOpen(el) {
+  try {
+    return el.matches("select:open");
+  } catch {
+    return false;
+  }
+}
+
+tbody.addEventListener("keydown", (e) => {
+  const cell = e.target;
+  if (!cell.matches("input, select") || !e.key.startsWith("Arrow")) return;
+  if (e.ctrlKey || e.altKey || e.metaKey || e.shiftKey || e.isComposing || isListOpen(cell)) return;
+
+  // In a class name, left and right move through the text first and leave at its ends
+  if (cell.type === "text") {
+    if (e.key === "ArrowLeft" && cell.selectionStart > 0) return;
+    if (e.key === "ArrowRight" && cell.selectionEnd < cell.value.length) return;
+  }
+
+  // Also stops up and down from changing the number or dropdown
+  e.preventDefault();
+  const tr = cell.closest("tr");
+  const cells = [...tr.querySelectorAll("input, select")];
+  const col = cells.indexOf(cell);
+  let next;
+  if (e.key === "ArrowLeft") next = cells[col - 1];
+  else if (e.key === "ArrowRight") next = cells[col + 1];
+  else {
+    const row = e.key === "ArrowUp" ? tr.previousElementSibling : tr.nextElementSibling;
+    next = row?.querySelectorAll("input, select")[col];
+  }
+  if (!next) return;
+  next.focus();
+  if (next.tagName === "INPUT") next.select(); // so typing replaces what's there
+});
+
 // ---------- Settings ----------
 
 function defaultValues() {
@@ -802,18 +841,53 @@ function parseSchoology(text) {
 
 const PASTE_PARSERS = { powerschool: parsePowerSchool, schoology: parseSchoology };
 
-// Update classes that are already in the table (matched by name) and add the rest
+const nameWords = (name) => name.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+
+// "Bio" counts as short for "Biology", but "Art" isn't short for "Arts"
+const isSameWord = (a, b) => {
+  const [short, long] = a.length < b.length ? [a, b] : [b, a];
+  return short === long || (short.length >= 3 && long.length >= short.length + 3 && long.startsWith(short));
+};
+
+// True if every word of the shorter name is in the longer one, like "AP Bio" and "AP Biology - Lab"
+function isSimilarName(a, b) {
+  const [short, long] = [nameWords(a), nameWords(b)].sort((x, y) => x.length - y.length);
+  return short.length > 0 && short.every((word) => long.some((other) => isSameWord(word, other)));
+}
+
+// Finds the table row each pasted class belongs to. Exact names go first, then similar
+// names, but only when there's a single possible match. Returns a Map of class -> row.
+function matchRows(classes) {
+  const matches = new Map();
+  const named = [...tbody.querySelectorAll("tr")].filter((tr) => readRow(tr).name.trim() !== "");
+  const sameName = (c, tr) => nameWords(c.name).join(" ") === nameWords(readRow(tr).name).join(" ");
+  for (const c of classes) {
+    const tr = named.findLast((row) => sameName(c, row) && ![...matches.values()].includes(row));
+    if (tr) matches.set(c, tr);
+  }
+  const rowsLeft = named.filter((tr) => ![...matches.values()].includes(tr));
+  const classesLeft = classes.filter((c) => !matches.has(c));
+  const similar = (c, tr) => isSimilarName(c.name, readRow(tr).name);
+  for (const c of classesLeft) {
+    const rows = rowsLeft.filter((tr) => similar(c, tr));
+    if (rows.length === 1 && classesLeft.filter((other) => similar(other, rows[0])).length === 1) matches.set(c, rows[0]);
+  }
+  return matches;
+}
+
+// Update the classes that have a row in the table already and add the rest
 function applyPastedClasses(classes) {
   const rows = [...tbody.querySelectorAll("tr")];
-  const byName = new Map(rows.map((tr) => [readRow(tr).name.trim().toLowerCase(), tr]));
-  for (const c of classes) {
-    const existing = byName.get(c.name.toLowerCase());
-    if (!existing) addRow({ ...EMPTY_ROW, ...c });
-    else {
-      if (c.grade !== "") fillRow(existing, { grade: c.grade });
-      // Don't replace a weight that was typed in by hand
-      if (c.weight && readRow(existing).weight === "") fillRow(existing, { weight: c.weight });
+  for (const { row, ...c } of classes) {
+    if (!row) {
+      addRow({ ...EMPTY_ROW, ...c });
+      continue;
     }
+    const current = readRow(row);
+    if (current.name.trim() === "") fillRow(row, { name: c.name, type: c.type });
+    if (c.grade !== "") fillRow(row, { grade: c.grade });
+    // Don't replace a weight that was typed in by hand
+    if (c.weight && current.weight === "") fillRow(row, { weight: c.weight });
   }
   for (const tr of rows) if (isRowEmpty(readRow(tr))) tr.remove();
   renumberRows();
@@ -822,6 +896,7 @@ function applyPastedClasses(classes) {
 }
 
 let pastedClasses = [];
+let pasteRows = new Map(); // pasted class -> the table row it updates, if any
 let typedValues = new Map(); // pasted class -> grade or final weight typed in step 2
 
 const pasteSource = () => document.querySelector('input[name="pasteSource"]:checked').value;
@@ -835,6 +910,7 @@ function setPasteSource(source) {
 
 function resetPaste() {
   pastedClasses = [];
+  pasteRows = new Map();
   typedValues = new Map();
   $("pasteText").value = "";
   $("pasteMessage").textContent = "";
@@ -849,9 +925,8 @@ const checkedPastedClasses = () =>
 
 // The pasted value, or the one already in the table for that class
 function knownValue(c, field) {
-  if (c[field]) return c[field];
-  const rows = [...tbody.querySelectorAll("tr")].map(readRow);
-  return rows.findLast((row) => row.name.trim().toLowerCase() === c.name.toLowerCase())?.[field] ?? "";
+  const row = pasteRows.get(c);
+  return c[field] || (row ? readRow(row)[field] : "");
 }
 
 // No grade yet, or (from Schoology) a final weight that wasn't clear.
@@ -901,7 +976,23 @@ function valueCell(value, missingText) {
   return td;
 }
 
+// A dropdown for which class in the table a pasted one updates, or "Add as a new class"
+function rowPicker(c, rows) {
+  const select = document.createElement("select");
+  select.className = "paste-target";
+  select.setAttribute("aria-label", `Where to put ${c.name}`);
+  select.append(new Option("Add as a new class", ""));
+  for (const tr of rows) {
+    const { name, weight } = readRow(tr);
+    const label = name.trim() || `Class ${rowIndex(tr) + 1} (no name${weight ? `, final ${weight}%` : ""})`;
+    select.append(new Option(`Update ${label}`, rowIndex(tr)));
+  }
+  select.value = pasteRows.has(c) ? rowIndex(pasteRows.get(c)) : "";
+  return select;
+}
+
 function showPastePreview() {
+  const filledRows = [...tbody.querySelectorAll("tr")].filter((tr) => !isRowEmpty(readRow(tr)));
   $("pasteList").replaceChildren(
     ...pastedClasses.map((c) => {
       const tr = document.createElement("tr");
@@ -914,7 +1005,9 @@ function showPastePreview() {
       check.append(box);
       // PowerSchool pages never have final weights, so there's nothing to call unclear
       const weightMissing = c.weight === undefined ? "—" : "Not clear";
-      tr.append(check, classNameCell(c), valueCell(c.grade, "No grade yet"), valueCell(c.weight, weightMissing));
+      const nameCell = classNameCell(c);
+      if (filledRows.length) nameCell.append(rowPicker(c, filledRows));
+      tr.append(check, nameCell, valueCell(c.grade, "No grade yet"), valueCell(c.weight, weightMissing));
       return tr;
     })
   );
@@ -925,7 +1018,7 @@ function showPastePreview() {
 // Clicking anywhere on a row checks or unchecks it
 $("pasteList").addEventListener("click", (e) => {
   const tr = e.target.closest("tr");
-  if (!tr || e.target.matches("input")) return;
+  if (!tr || e.target.closest("input, select")) return;
   const box = tr.querySelector("input");
   box.checked = !box.checked;
   box.dispatchEvent(new Event("change", { bubbles: true }));
@@ -948,6 +1041,7 @@ $("pasteText").addEventListener("input", () => {
   resetPaste(); // the pasted page has personal info in it, so don't leave it in the box
   if (classes.length) {
     pastedClasses = classes;
+    pasteRows = matchRows(classes);
     $("pasteMessage").textContent = `Found ${classes.length} ${classes.length === 1 ? "class" : "classes"}. Uncheck any you don't want.`;
     showPastePreview();
     // A long list can push the buttons out of view, so jump to the bottom
@@ -965,9 +1059,25 @@ document.querySelectorAll('input[name="pasteSource"]').forEach((radio) => {
     setPasteSource(radio.value);
   });
 });
-$("pasteList").addEventListener("change", updatePasteButtons);
+$("pasteList").addEventListener("change", (e) => {
+  if (e.target.matches("select")) {
+    const pickers = [...$("pasteList").querySelectorAll("select")];
+    const c = pastedClasses[pickers.indexOf(e.target)];
+    if (e.target.value === "") pasteRows.delete(c);
+    else {
+      // Two pasted classes can't update the same row, so the other one becomes a new class
+      pickers.forEach((other, i) => {
+        if (other === e.target || other.value !== e.target.value) return;
+        other.value = "";
+        pasteRows.delete(pastedClasses[i]);
+      });
+      pasteRows.set(c, tbody.children[e.target.value]);
+    }
+  }
+  updatePasteButtons();
+});
 function addPastedClasses() {
-  const classes = checkedPastedClasses().map((c) => ({ ...c, ...typedValues.get(c) }));
+  const classes = checkedPastedClasses().map((c) => ({ ...c, ...typedValues.get(c), row: pasteRows.get(c) }));
   applyPastedClasses(classes);
   $("pasteDialog").close();
   showStatus(`Added or updated ${classes.length} ${classes.length === 1 ? "class" : "classes"}.`);
